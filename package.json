@@ -1,7 +1,7 @@
 {
-  "name": "sal-e-chumbo",
-  "version": "0.1.0",
-  "description": "Roguelike de faroeste sombrio em ASCII, no leito de um mar que secou.",
+  "name": "salt-and-lead",
+  "version": "0.2.0",
+  "description": "An ASCII-art roguelike: across the floor of a dead sea, after a man in a black slicker, to a lighthouse nobody has seen lit.",
   "private": true,
   "type": "module",
   "scripts": {

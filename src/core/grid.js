@@ -1,12 +1,12 @@
-// Geometria da grade: direções, distâncias e linhas.
+// Grid geometry: directions, distances and lines.
 
-/** Oito direções, em sentido horário a partir do norte. */
+/** Eight directions, clockwise from north. */
 export const DIRS8 = [
   [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1],
 ];
 export const DIRS4 = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
-/** Distância em passos (um passo diagonal vale um). */
+/** Distance in steps (a diagonal step counts as one). */
 export function cheb(x0, y0, x1, y1) {
   return Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
 }
@@ -24,8 +24,8 @@ export function clamp(n, min, max) {
 }
 
 /**
- * Linha de Bresenham de (x0,y0) até (x1,y1).
- * Devolve os pontos depois da origem, incluindo o destino.
+ * Bresenham line from (x0,y0) to (x1,y1).
+ * Returns the points after the origin, including the destination.
  */
 export function line(x0, y0, x1, y1) {
   const pts = [];
@@ -52,8 +52,8 @@ export function line(x0, y0, x1, y1) {
 }
 
 /**
- * Linha que passa pelo alvo e continua na mesma direção até `length` passos.
- * Serve para balas que seguem adiante depois do alvo.
+ * A line that passes through the target and carries on the same way for up to `length` steps.
+ * For bullets that keep going past what they were aimed at.
  */
 export function lineThrough(x0, y0, x1, y1, length) {
   const dx = x1 - x0;

@@ -1,5 +1,5 @@
-// Gerador pseudoaleatório determinístico (sfc32) com estado serializável.
-// A mesma semente gera sempre a mesma descida.
+// Deterministic pseudo-random generator (sfc32) whose state can be saved.
+// The same seed always gives the same crossing.
 
 function xmur3(str) {
   let h = 1779033703 ^ str.length;
@@ -16,7 +16,7 @@ function xmur3(str) {
 }
 
 export class RNG {
-  /** @param {string|number|number[]} seed texto/número, ou o estado salvo (4 inteiros) */
+  /** @param {string|number|number[]} seed text or number, or a saved state (4 integers) */
   constructor(seed = Date.now()) {
     if (Array.isArray(seed)) {
       [this.a, this.b, this.c, this.d] = seed;
@@ -30,7 +30,7 @@ export class RNG {
     }
   }
 
-  /** Número em [0, 1). */
+  /** A number in [0, 1). */
   float() {
     const t = (((this.a + this.b) | 0) + this.d) | 0;
     this.d = (this.d + 1) | 0;
@@ -41,12 +41,12 @@ export class RNG {
     return (t >>> 0) / 4294967296;
   }
 
-  /** Inteiro em [min, max], inclusive. */
+  /** An integer in [min, max], both included. */
   int(min, max) {
     return min + Math.floor(this.float() * (max - min + 1));
   }
 
-  /** Rola um intervalo [min, max]. */
+  /** Rolls a range [min, max]. */
   roll(range) {
     return this.int(range[0], range[1]);
   }
@@ -67,7 +67,7 @@ export class RNG {
     return arr;
   }
 
-  /** Sorteia um item de uma lista com pesos. */
+  /** Draws one entry from a weighted list. */
   weighted(entries, weightOf = (e) => e.w) {
     let total = 0;
     for (const e of entries) total += weightOf(e);
@@ -85,12 +85,12 @@ export class RNG {
 }
 
 const SEED_WORDS = [
-  'sal', 'chumbo', 'osso', 'mare', 'farol', 'craca', 'ferrugem', 'alga', 'coral', 'fossa',
-  'areia', 'vela', 'ancora', 'sino', 'bruma', 'recife', 'cais', 'nau', 'concha', 'baleia',
-  'pavio', 'quilha', 'salmoura', 'gaivota', 'naufragio', 'lampiao', 'duna', 'cinza',
+  'salt', 'lead', 'bone', 'tide', 'lamp', 'barnacle', 'rust', 'kelp', 'coral', 'trench',
+  'sand', 'sail', 'anchor', 'bell', 'fog', 'reef', 'quay', 'hull', 'shell', 'whale',
+  'wick', 'keel', 'brine', 'gull', 'wreck', 'lantern', 'dune', 'ash',
 ];
 
-/** Semente legível e fácil de ditar, como "mare-osso-417". */
+/** A seed that is easy to read and to say aloud, like "tide-bone-417". */
 export function randomSeed(random = Math.random) {
   const word = () => SEED_WORDS[Math.floor(random() * SEED_WORDS.length)];
   return `${word()}-${word()}-${Math.floor(random() * 900) + 100}`;

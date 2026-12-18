@@ -1,208 +1,206 @@
-// Criaturas do mar seco.
+// What lives on the dry sea.
 //
-// Campos comuns: hp, dmg [mín, máx], speed (100 = um movimento por turno),
-// acc (% de acerto), def (% de esquiva), armor, sight (alcance da visão), xp.
-// `verb` completa a frase "O rato ___ você".
+// Common fields: hp, dmg [min, max], speed (100 = one move a turn),
+// acc (% to hit), def (% to dodge), armor, sight (how far it sees), xp.
+// `verb` completes the sentence "The bilge rat ___ you".
 //
-// Comportamentos opcionais:
-//   animal      não abre portas
-//   flying      cruza abismos e ignora o chão
-//   ghost       não entra em casas riscadas com sal
-//   phase       atravessa paredes
-//   stationary  não sai do lugar
-//   erratic     chance de andar a esmo
-//   keepDist    tenta ficar a essa distância
-//   ranged      ataque à distância { range, acc, dmg, verb, clip?, reload?, cd? }
-//   special     'burrow' | 'charge' | 'bomb' | 'mimic' | 'pull' | 'douse' | 'capitao' | 'guarda'
-//   drop        { item: [chance, mín, máx] }
+// Optional behaviours:
+//   animal      does not open doors
+//   flying      crosses chasms and ignores the ground
+//   ghost       will not step on salted squares
+//   phase       passes through walls
+//   stationary  never leaves its spot
+//   erratic     chance of wandering off at random
+//   keepDist    tries to stay this far away
+//   ranged      ranged attack { range, acc, dmg, verb, clip?, reload?, cd? }
+//   special     'burrow' | 'charge' | 'bomb' | 'mimic' | 'pull' | 'douse' | 'captain' | 'snuffer'
+//   drop        { item: [chance, min, max] }
 
 export const MONSTERS = {
-  rato: {
-    name: 'rato-de-porão', art: 'o', glyph: 'r', color: '#b88f6c',
+  rat: {
+    name: 'bilge rat', color: '#b88f6c',
     hp: 4, dmg: [1, 3], speed: 130, acc: 70, def: 10, armor: 0, sight: 6, xp: 2,
-    verb: 'morde', animal: true, group: [3, 5], asleep: 0.5,
-    desc: 'Desceu dos navios quando a água acabou. Anda em bando e rói até osso.',
+    verb: 'bites', animal: true, group: [3, 5], asleep: 0.5,
+    desc: 'Came down off the ships when the water ran out. Runs in packs and gnaws to the bone.',
   },
-  gaivota: {
-    name: 'gaivota-carniceira', art: 'a', glyph: 'g', color: '#dcd6c6',
+  gull: {
+    name: 'carrion gull', color: '#dcd6c6',
     hp: 4, dmg: [1, 3], speed: 150, acc: 65, def: 30, armor: 0, sight: 9, xp: 2,
-    verb: 'bica', animal: true, flying: true, erratic: 0.45, group: [2, 3], asleep: 0.2,
-    desc: 'Sem peixe para pescar, aprendeu a esperar que as coisas morram. Não gosta de esperar muito.',
+    verb: 'pecks', animal: true, flying: true, erratic: 0.45, group: [2, 3], asleep: 0.2,
+    desc: 'With no fish left to catch, it learned to wait for things to die. It does not like waiting long.',
   },
-  craca: {
-    name: 'craca-viva', art: 'a', glyph: 'c', color: '#b9c7a6',
+  barnacle: {
+    name: 'spitting barnacle', color: '#b9c7a6',
     hp: 10, dmg: [1, 2], speed: 100, acc: 60, def: 0, armor: 2, sight: 5, xp: 4,
-    verb: 'belisca', animal: true, stationary: true, asleep: 0,
-    ranged: { range: 5, acc: 70, dmg: [2, 4], verb: 'cospe salmoura ácida em' },
-    desc: 'Grudada na pedra desde antes da seca. Cospe em tudo que passa perto.',
+    verb: 'nips', animal: true, stationary: true, asleep: 0,
+    ranged: { range: 5, acc: 70, dmg: [2, 4], verb: 'spits acid brine at' },
+    desc: 'Stuck to the same rock since before the drying. Spits at anything that passes close.',
   },
-  salteador: {
-    name: 'salteador', art: 'o', glyph: 's', color: '#cf8a55',
+  wrecker: {
+    name: 'wrecker', color: '#cf8a55',
     hp: 12, dmg: [3, 6], speed: 100, acc: 75, def: 5, armor: 0, sight: 8, xp: 5,
-    verb: 'golpeia', group: [1, 3], asleep: 0.35,
-    drop: { chumbo: [0.4, 1, 4], sal: [0.6, 2, 7] },
-    desc: 'Ladrão de caravana. Tem um facão, pouca paciência e nenhum motivo para deixar você passar.',
+    verb: 'slashes', group: [1, 3], asleep: 0.35,
+    drop: { lead: [0.4, 1, 4], salt: [0.6, 2, 7] },
+    desc: 'Strips what the sea left behind, and whoever is walking past it. A machete, little patience, no reason to let you by.',
   },
-  pistoleiro: {
-    name: 'pistoleiro renegado', art: 'o', glyph: 'p', color: '#e3b65c',
+  gunhand: {
+    name: 'renegade gunhand', color: '#e3b65c',
     hp: 10, dmg: [1, 3], speed: 100, acc: 70, def: 5, armor: 0, sight: 9, xp: 8,
-    verb: 'acerta uma coronhada em', keepDist: 3, asleep: 0.3,
-    ranged: { range: 7, acc: 65, dmg: [3, 6], verb: 'atira em', clip: 6, reload: 2, shot: true },
-    drop: { chumbo: [0.85, 3, 6], sal: [0.4, 2, 6] },
-    desc: 'Já foi escolta de caravana. Agora atira primeiro e conta o chumbo depois.',
+    verb: 'pistol-whips', keepDist: 3, asleep: 0.3,
+    ranged: { range: 7, acc: 65, dmg: [3, 6], verb: 'shoots at', clip: 6, reload: 2, shot: true },
+    drop: { lead: [0.85, 3, 6], salt: [0.4, 2, 6] },
+    desc: 'Rode escort for the salt caravans once. Now shoots first and counts the lead after.',
   },
-  enguia: {
-    name: 'enguia-de-pó', art: 'a', glyph: 'e', color: '#d8cba2',
+  eel: {
+    name: 'dust eel', color: '#d8cba2',
     hp: 12, dmg: [4, 7], speed: 150, acc: 80, def: 15, armor: 0, sight: 6, xp: 7,
-    verb: 'morde', animal: true, special: 'burrow', asleep: 0,
-    desc: 'Nada no sal fino como as avós dela nadavam na água. Você só vê quando ela já está saindo.',
+    verb: 'bites', animal: true, special: 'burrow', asleep: 0,
+    desc: 'Swims in fine salt the way its grandmothers swam in water. You only see it when it is already coming out.',
   },
-  ourico: {
-    name: 'ouriço-rolante', art: 'o', glyph: 'u', color: '#ac8fd4',
+  urchin: {
+    name: 'rolling urchin', color: '#ac8fd4',
     hp: 14, dmg: [4, 7], speed: 100, acc: 80, def: 0, armor: 1, sight: 7, xp: 7,
-    verb: 'espeta', animal: true, special: 'charge', spines: 2, asleep: 0.4,
-    desc: 'Uma bola de espinhos do tamanho de um barril. Encolhe antes de rolar: é a hora de sair da frente.',
+    verb: 'spikes', animal: true, special: 'charge', spines: 2, asleep: 0.4,
+    desc: 'A ball of spines the size of a fuel drum. It hunches before it rolls: that is the moment to step aside.',
   },
-  afogado: {
-    name: 'afogado', art: 'o', glyph: 'a', color: '#79b7c8',
+  drowned: {
+    name: 'drowned one', color: '#79b7c8',
     hp: 14, dmg: [3, 6], speed: 60, acc: 75, def: 0, armor: 0, sight: 7, xp: 6,
-    verb: 'agarra', ghost: true, group: [3, 5], asleep: 0.55,
-    desc: 'Não percebeu que a água acabou. Continua se afogando, devagar, e tem raiva de quem respira. Não cruza sal.',
+    verb: 'grabs', ghost: true, group: [3, 5], asleep: 0.55,
+    desc: 'Never noticed the water was gone. Goes on drowning, slowly, and hates whatever breathes. Will not cross salt.',
   },
-  baiacu: {
-    name: 'baiacu-bomba', art: 'o', glyph: 'b', color: '#e3a23e',
+  puffer: {
+    name: 'powder puffer', color: '#e3a23e',
     hp: 6, dmg: [8, 12], speed: 80, acc: 100, def: 0, armor: 0, sight: 7, xp: 5,
-    verb: 'estoura em', animal: true, flying: true, special: 'bomb', asleep: 0.3,
-    desc: 'Flutua cheio de gás de pólvora. Incha quando chega perto e estoura logo depois. De longe, um tiro resolve.',
+    verb: 'bursts on', animal: true, flying: true, special: 'bomb', asleep: 0.3,
+    desc: 'Floats along full of fumes. Swells when it gets close and bursts a moment later. From far off, one bullet settles it.',
   },
-  viuva: {
-    name: 'viúva-de-sal', art: 'a', glyph: 'W', color: '#eaf5f7',
+  widow: {
+    name: 'salt widow', color: '#eaf5f7',
     hp: 18, dmg: [3, 5], speed: 100, acc: 85, def: 25, armor: 0, sight: 8, xp: 10,
-    verb: 'toca', ghost: true, phase: true, drainOil: 30, asleep: 0.3,
-    desc: 'Esperou no cais até virar estátua de sal. Atravessa paredes e bebe a chama dos lampiões. Não cruza sal.',
+    verb: 'touches', ghost: true, phase: true, drainOil: 30, asleep: 0.3,
+    desc: 'Waited on the quay until she turned to salt. Walks through walls and drinks the flame out of lamps. Will not cross salt.',
   },
-  aguaviva: {
-    name: 'água-viva-fantasma', art: 'a', glyph: 'j', color: '#9fd8e8',
+  jelly: {
+    name: 'ghost jellyfish', color: '#9fd8e8',
     hp: 8, dmg: [2, 3], speed: 80, acc: 80, def: 10, armor: 0, sight: 6, xp: 6,
-    verb: 'queima', animal: true, flying: true, erratic: 0.3, paralyze: 2, group: [2, 4], asleep: 0.2,
-    desc: 'Boia no ar parado como se ainda houvesse correnteza. O toque trava os músculos por um instante.',
+    verb: 'stings', animal: true, flying: true, erratic: 0.3, paralyze: 2, group: [2, 4], asleep: 0.2,
+    desc: 'Drifts on still air as if there were a current. Its touch locks your muscles for a moment.',
   },
-  contramestre: {
-    name: 'contramestre', art: 'o', glyph: 'C', color: '#d46b4a',
+  bosun: {
+    name: 'bosun', color: '#d46b4a',
     hp: 30, dmg: [5, 9], speed: 100, acc: 80, def: 5, armor: 1, sight: 8, xp: 16,
-    verb: 'açoita', special: 'pull', asleep: 0.3,
-    pull: { range: 5, tiles: 2, cd: 5, text: 'laça você com o gancho e puxa' },
-    drop: { chumbo: [0.7, 3, 6], sal: [0.8, 6, 12] },
-    desc: 'Imediato de um navio que nunca admitiu o naufrágio. O gancho dele traz você para perto.',
+    verb: 'flogs', special: 'pull', asleep: 0.3,
+    pull: { range: 5, tiles: 2, cd: 5, text: 'hooks you and hauls you in' },
+    drop: { lead: [0.7, 3, 6], salt: [0.8, 6, 12] },
+    desc: 'First mate of a ship that never admitted it was wrecked. His boathook brings you close.',
   },
-  escafandrista: {
-    name: 'escafandrista', art: 'o', glyph: 'E', color: '#c6a65c',
+  diver: {
+    name: 'brass diver', color: '#c6a65c',
     hp: 40, dmg: [7, 11], speed: 60, acc: 80, def: 0, armor: 3, sight: 6, xp: 14,
-    verb: 'esmurra', asleep: 0.5,
-    drop: { sal: [0.6, 5, 10], escafandro: [0.12, 1, 1] },
-    desc: 'Um escafandro de latão que continuou andando depois que o mergulhador acabou. Lento, e quase tudo ricocheteia.',
+    verb: 'pounds', asleep: 0.5,
+    drop: { salt: [0.6, 5, 10], breastplate: [0.12, 1, 1] },
+    desc: 'A brass diving suit that kept walking after the diver ran out. Slow, and nearly everything glances off it.',
   },
-  cardume: {
-    name: 'cardume-de-espinhas', art: 'o', glyph: 'k', color: '#e6e0cc',
+  shoal: {
+    name: 'bone shoal', color: '#e6e0cc',
     hp: 4, dmg: [2, 3], speed: 150, acc: 75, def: 20, armor: 0, sight: 7, xp: 2,
-    verb: 'belisca', animal: true, flying: true, group: [6, 8], asleep: 0.3,
-    desc: 'Esqueletos de peixe que ainda nadam em formação. Um não é nada. Nunca vem um só.',
+    verb: 'nips', animal: true, flying: true, group: [6, 8], asleep: 0.3,
+    desc: 'Fish skeletons still swimming in formation. One is nothing. One never comes alone.',
   },
-  sereia: {
-    name: 'sereia-seca', art: 'a', glyph: 'n', color: '#dc8db3',
+  siren: {
+    name: 'dry siren', color: '#dc8db3',
     hp: 16, dmg: [3, 6], speed: 100, acc: 75, def: 15, armor: 0, sight: 9, xp: 12,
-    verb: 'arranha', keepDist: 4, special: 'pull', asleep: 0.2,
-    pull: { range: 7, tiles: 1, cd: 2, text: 'canta, e os seus pés obedecem' },
-    desc: 'Imita o barulho do mar. Quem escuta anda na direção dela sem querer.',
+    verb: 'claws', keepDist: 4, special: 'pull', asleep: 0.2,
+    pull: { range: 7, tiles: 1, cd: 2, text: 'sings, and your feet obey' },
+    desc: 'Makes the sound the sea used to make. Whoever hears it walks toward her without meaning to.',
   },
-  lanterna: {
-    name: 'peixe-lanterna', art: 'o', glyph: 'l', color: '#f2c14e',
+  angler: {
+    name: 'angler', color: '#f2c14e',
     hp: 26, dmg: [7, 11], speed: 80, acc: 85, def: 0, armor: 0, sight: 6, xp: 14,
-    verb: 'abocanha', animal: true, special: 'mimic', asleep: 0,
-    drop: { perola: [0.2, 1, 1] },
-    desc: 'A isca dele parece exatamente com aquilo de que você mais precisa.',
+    verb: 'snaps at', animal: true, special: 'mimic', asleep: 0,
+    drop: { pearl: [0.2, 1, 1] },
+    desc: 'Its lure looks exactly like the thing you need most.',
   },
-  tubarao: {
-    name: 'tubarão-de-duna', art: 'o', glyph: 't', color: '#a3b1bd',
+  shark: {
+    name: 'dune shark', color: '#a3b1bd',
     hp: 28, dmg: [5, 9], speed: 200, acc: 80, def: 10, armor: 0, sight: 8, xp: 16,
-    verb: 'morde', animal: true, asleep: 0.3,
-    desc: 'Rápido demais para algo daquele tamanho. Dois movimentos para cada um seu.',
+    verb: 'bites', animal: true, asleep: 0.3,
+    desc: 'Too fast for anything that size. Two moves for every one of yours.',
   },
-  coisa: {
-    name: 'coisa-do-fundo', art: 'a', glyph: 'x', color: '#7397b2',
+  thing: {
+    name: 'trench thing', color: '#7397b2',
     hp: 40, dmg: [7, 12], speed: 100, acc: 85, def: 5, armor: 2, sight: 5, xp: 20,
-    verb: 'esmaga', animal: true, asleep: 0.4,
-    desc: 'Ninguém deu nome porque ninguém voltou para dar. Enxerga pouco e escuta tudo.',
+    verb: 'crushes', animal: true, asleep: 0.4,
+    desc: 'Nobody named it, because nobody came back to. Sees little and hears everything.',
   },
-  olho: {
-    name: 'olho-do-abismo', art: 'o', glyph: 'o', color: '#c8e06a',
+  buoy: {
+    name: 'dark buoy', color: '#c8e06a',
     hp: 14, dmg: [1, 3], speed: 100, acc: 70, def: 20, armor: 0, sight: 9, xp: 15,
-    verb: 'roça', flying: true, keepDist: 4, special: 'douse', asleep: 0.2,
-    ranged: { range: 6, acc: 75, dmg: [3, 6], verb: 'crava o olhar em' },
-    desc: 'Quando ele pisca, a chama mais próxima apaga.',
+    verb: 'rams', flying: true, keepDist: 4, special: 'douse', asleep: 0.2,
+    ranged: { range: 6, acc: 75, dmg: [3, 6], verb: 'turns its dark beam on' },
+    desc: 'A channel marker that slipped its chain and still drifts where the surface was. Its lamp shines dark: when it winks, the nearest flame goes out.',
   },
-  verme: {
-    name: 'verme-tubo', art: 'o', glyph: 'v', color: '#d4635c',
+  snarl: {
+    name: 'cable snarl', color: '#d4635c',
     hp: 24, dmg: [6, 9], speed: 100, acc: 85, def: 0, armor: 1, sight: 6, xp: 12,
-    verb: 'morde', animal: true, stationary: true, special: 'pull', asleep: 0,
-    pull: { range: 5, tiles: 2, cd: 4, root: 2, text: 'enrola um tentáculo na sua perna e puxa' },
-    desc: 'Preso ao chão, com braços compridos. Puxa a comida para perto e segura.',
+    verb: 'whips', animal: true, stationary: true, special: 'pull', asleep: 0,
+    pull: { range: 5, tiles: 2, cd: 4, root: 2, text: 'loops a cable round your leg and hauls' },
+    desc: 'A knot of old telephone cable, rooted in the floor, with long loose ends. It drags its food close and holds on.',
   },
-  capitao: {
-    name: 'Capitão Seco', art: 'o', glyph: 'K', color: '#ff8f4f', boss: true,
+  captain: {
+    name: 'Dry Captain', color: '#ff8f4f', boss: true,
     hp: 64, dmg: [5, 9], speed: 70, acc: 80, def: 5, armor: 1, sight: 10, xp: 60,
-    verb: 'retalha', special: 'capitao', asleep: 0,
-    desc: 'Manteve o rumo depois que a quilha tocou o chão. Um navio só naufraga se a tripulação admitir.',
+    verb: 'cuts', special: 'captain', asleep: 0,
+    desc: 'Held his course after the keel touched bottom. A ship is only wrecked if the crew admits it.',
   },
-  guarda: {
-    name: 'Guarda-Marés', art: 'o', glyph: 'G', color: '#ffe08a', boss: true,
+  snuffer: {
+    name: 'Snuffer', color: '#b3a6ee', boss: true,
     hp: 150, dmg: [7, 11], speed: 100, acc: 85, def: 10, armor: 2, sight: 16, xp: 0,
-    verb: 'golpeia', special: 'guarda', keepDist: 4, asleep: 0,
-    ranged: { range: 10, acc: 75, dmg: [5, 10], verb: 'dispara contra', shot: true, cd: 1 },
-    desc: 'O primeiro Faroleiro. Apagou a costa inteira numa noite e ficou de guarda desde então.',
+    verb: 'strikes', special: 'snuffer', keepDist: 4, asleep: 0,
+    ranged: { range: 10, acc: 75, dmg: [5, 10], verb: 'fires at', shot: true, cd: 1 },
+    desc: 'The first keeper. Put out the whole coast in one night and has been walking ever since.',
   },
-  mascate: {
-    name: 'Mascate', art: 'o', glyph: 'M', color: '#f2cf63', neutral: true,
+  peddler: {
+    name: 'Peddler', color: '#f2cf63', neutral: true,
     hp: 999, dmg: [0, 0], speed: 0, acc: 0, def: 0, armor: 0, sight: 0, xp: 0,
     verb: '', stationary: true, asleep: 0,
-    desc: 'Vende de tudo e aceita sal. Diz que desce mais fundo que você, só que por outro caminho.',
+    desc: 'Sells everything and takes salt. Claims to be going the same way as you, by a better road.',
   },
 };
 
-/** Quem aparece em cada descida: [criatura, peso]. */
+/** Who turns up on each stretch: [creature, weight]. */
 export const SPAWNS = {
-  1: [['rato', 5], ['gaivota', 4], ['salteador', 3], ['craca', 2]],
-  2: [['rato', 3], ['gaivota', 3], ['salteador', 5], ['craca', 2], ['pistoleiro', 3]],
-  3: [['salteador', 3], ['pistoleiro', 3], ['enguia', 4], ['ourico', 4], ['afogado', 3], ['baiacu', 3]],
-  4: [['pistoleiro', 3], ['enguia', 4], ['ourico', 3], ['afogado', 4], ['baiacu', 3], ['viuva', 2]],
-  5: [['rato', 2], ['afogado', 5], ['pistoleiro', 3], ['aguaviva', 4], ['contramestre', 2], ['baiacu', 2]],
-  6: [['afogado', 4], ['aguaviva', 3], ['contramestre', 3], ['escafandrista', 3], ['pistoleiro', 2], ['viuva', 2]],
-  7: [['cardume', 4], ['sereia', 3], ['lanterna', 3], ['aguaviva', 3], ['tubarao', 2], ['escafandrista', 1]],
-  8: [['cardume', 3], ['sereia', 3], ['lanterna', 3], ['tubarao', 4], ['escafandrista', 2], ['viuva', 2]],
-  9: [['coisa', 4], ['olho', 3], ['verme', 3], ['tubarao', 2], ['lanterna', 2], ['viuva', 2], ['afogado', 2]],
+  1: [['rat', 5], ['gull', 4], ['wrecker', 3], ['barnacle', 2]],
+  2: [['rat', 3], ['gull', 3], ['wrecker', 5], ['barnacle', 2], ['gunhand', 3]],
+  3: [['wrecker', 3], ['gunhand', 3], ['eel', 4], ['urchin', 4], ['drowned', 3], ['puffer', 3]],
+  4: [['gunhand', 3], ['eel', 4], ['urchin', 3], ['drowned', 4], ['puffer', 3], ['widow', 2]],
+  5: [['rat', 2], ['drowned', 5], ['gunhand', 3], ['jelly', 4], ['bosun', 2], ['puffer', 2]],
+  6: [['drowned', 4], ['jelly', 3], ['bosun', 3], ['diver', 3], ['gunhand', 2], ['widow', 2]],
+  7: [['shoal', 4], ['siren', 3], ['angler', 3], ['jelly', 3], ['shark', 2], ['diver', 1]],
+  8: [['shoal', 3], ['siren', 3], ['angler', 3], ['shark', 4], ['diver', 2], ['widow', 2]],
+  9: [['thing', 4], ['buoy', 3], ['snarl', 3], ['shark', 2], ['angler', 2], ['widow', 2], ['drowned', 2]],
   10: [],
 };
 
-/** Quantos grupos de criaturas uma descida recebe. */
-export function groupCount(depth) {
-  return 5 + Math.floor(depth * 0.9);
+/** How many groups of creatures a stretch gets. */
+export function groupCount(stretch) {
+  return 5 + Math.floor(stretch * 0.9);
 }
 
-/** "o rato-de-porão", "a gaivota-carniceira". */
+/** "the bilge rat", "the Dry Captain". */
 export function the(kind) {
-  const def = MONSTERS[kind];
-  return `${def.art} ${def.name}`;
+  return `the ${MONSTERS[kind].name}`;
 }
 
-/** "O rato-de-porão", "A gaivota-carniceira". */
+/** "The bilge rat", to start a sentence. */
 export function The(kind) {
-  const def = MONSTERS[kind];
-  return `${def.art.toUpperCase()} ${def.name}`;
+  return `The ${MONSTERS[kind].name}`;
 }
 
-/** "um rato-de-porão", "uma gaivota-carniceira"; chefes e o Mascate levam artigo definido. */
+/** "a bilge rat", "an angler"; there is only one of each boss, and one Peddler. */
 export function a(kind) {
   const def = MONSTERS[kind];
   if (def.boss || def.neutral) return the(kind);
-  return `${def.art === 'a' ? 'uma' : 'um'} ${def.name}`;
+  return `${/^[aeiou]/i.test(def.name) ? 'an' : 'a'} ${def.name}`;
 }

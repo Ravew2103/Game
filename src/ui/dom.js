@@ -1,8 +1,10 @@
-// Atalhos para montar elementos sem biblioteca.
+// Shortcuts for building elements without a library.
+import { hexToRgb, scale, css } from './palette.js';
+import { SHADE } from './art.js';
 
 /**
- * Cria um elemento. `attrs` aceita atributos comuns, `class`, `text` e ouvintes
- * (`onclick`, …). Filhos nulos ou falsos são ignorados.
+ * Creates an element. `attrs` takes ordinary attributes, `class`, `text` and listeners
+ * (`onclick`, …). Null or false children are skipped.
  * @returns {HTMLElement}
  */
 export function h(tag, attrs = {}, ...children) {
@@ -23,5 +25,44 @@ export function h(tag, attrs = {}, ...children) {
 
 export const $ = (id) => document.getElementById(id);
 
-/** Primeira letra maiúscula. */
+/** First letter in upper case. */
 export const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * One of the map's pictures (see art.js) as a small block of text, for lists and windows.
+ * It is decoration: whatever it stands beside names it in words.
+ * @param {{rows: string[], ink: ?string[], pal: object}} sprite
+ * @param {string} color the picture's main colour, as '#rrggbb'
+ */
+export function spriteEl(sprite, color, cls = '') {
+  const pre = h('pre', { class: `sprite ${cls}`.trim(), 'aria-hidden': 'true', style: `color:${color}` });
+  const main = hexToRgb(color);
+  const colorOf = (k) => {
+    if (SHADE[k] !== undefined) return css(scale(main, SHADE[k]));
+    return sprite.pal && sprite.pal[k] ? sprite.pal[k] : null;
+  };
+  sprite.rows.forEach((row, r) => {
+    const marks = sprite.ink ? sprite.ink[r] : null;
+    let run = '';
+    let key = '';
+    const flush = () => {
+      if (!run) return;
+      const c = key ? colorOf(key) : null;
+      pre.append(c ? h('span', { style: `color:${c}`, text: run }) : run);
+      run = '';
+    };
+    for (let c = 0; c < row.length; c++) {
+      const m = marks ? marks[c] : '';
+      // A space takes the ink of the run it is in, so a picture is a handful of spans, not fifteen.
+      const k = row[c] === ' ' ? key : m && m !== ' ' && m !== '.' ? m : '';
+      if (k !== key) {
+        flush();
+        key = k;
+      }
+      run += row[c];
+    }
+    flush();
+    if (r < sprite.rows.length - 1) pre.append('\n');
+  });
+  return pre;
+}

@@ -1,20 +1,20 @@
-// Povoa um nível recém-gerado com criaturas e achados.
-// Usa o gerador aleatório do próprio nível: mesma semente, mesmo conteúdo.
+// Fills a freshly generated stretch with creatures and things to find.
+// It uses the stretch's own dice: same seed, same contents.
 import { cheb } from '../core/grid.js';
 import { distanceField } from '../core/path.js';
 import { T, TILES, isHazard } from '../data/tiles.js';
 import { MONSTERS, SPAWNS, groupCount } from '../data/monsters.js';
 import { ITEMS, EQUIPMENT, lootTable } from '../data/items.js';
 import { RELICS } from '../data/perks.js';
-import { DEPTHS, MAX_DEPTH } from '../data/biomes.js';
+import { STRETCHES, LAST_STRETCH } from '../data/biomes.js';
 
 /**
  * @returns {{monsters: {kind:string, x:number, y:number, state:string}[],
  *            items: {kind:string, x:number, y:number, qty:number}[]}}
  */
 export function populate(level) {
-  const { w, h, tiles, reach, rng, depth } = level;
-  const info = DEPTHS[depth];
+  const { w, h, tiles, reach, rng, stretch } = level;
+  const info = STRETCHES[stretch];
   const at = (i) => [i % w, (i / w) | 0];
   const used = new Set([level.start[1] * w + level.start[0]]);
   if (level.exit) used.add(level.exit[1] * w + level.exit[0]);
@@ -40,7 +40,7 @@ export function populate(level) {
     return r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
   };
 
-  // --- Criaturas -----------------------------------------------------------
+  // --- Creatures -----------------------------------------------------------
   const monsters = [];
   const add = (kind, i, state) => {
     const [x, y] = at(i);
@@ -53,13 +53,13 @@ export function populate(level) {
   };
   const clings = (i) => [i - 1, i + 1, i - w, i + w].some((n) => tiles[n] === T.WALL || tiles[n] === T.BEDROCK);
 
-  const table = SPAWNS[depth];
-  const groups = table.length ? groupCount(depth) - (info.boss ? 2 : 0) : 0;
+  const table = SPAWNS[stretch];
+  const groups = table.length ? groupCount(stretch) - (info.boss ? 2 : 0) : 0;
   for (let g = 0; g < groups; g++) {
     const [kind] = rng.weighted(table, (e) => e[1]);
     const def = MONSTERS[kind];
     const anchor = take(
-      (i) => reach[i] >= 10 && (kind !== 'craca' || clings(i)) && !inRoom(level.bossRoom, i),
+      (i) => reach[i] >= 10 && (kind !== 'barnacle' || clings(i)) && !inRoom(level.bossRoom, i),
     );
     if (anchor < 0) continue;
     const state = firstState(def);
@@ -75,15 +75,15 @@ export function populate(level) {
     const bi = level.bossAt[1] * w + level.bossAt[0];
     used.add(bi);
     add(info.boss, bi, 'wait');
-    if (info.boss === 'capitao') {
-      for (const kind of ['afogado', 'pistoleiro']) {
+    if (info.boss === 'captain') {
+      for (const kind of ['drowned', 'gunhand']) {
         const i = take((s) => inRoom(level.bossRoom, s) && cheb(s % w, (s / w) | 0, level.bossAt[0], level.bossAt[1]) >= 2);
         if (i >= 0) add(kind, i, 'sleep');
       }
     }
   }
 
-  // O Mascate fica perto da entrada, num ponto em que não tranque o caminho.
+  // The Peddler sets up near the way in, somewhere he does not block the road.
   if (info.shop) {
     const roomy = (i) => {
       let free = 0;
@@ -92,7 +92,7 @@ export function populate(level) {
       }
       return free >= 8;
     };
-    // Ele não sai do lugar: não pode tapar a passagem segura para canto nenhum do nível.
+    // He never moves: he must not plug the safe way to any corner of the stretch.
     let reachable = 0;
     for (let n = 0; n < reach.length; n++) if (reach[n] >= 0) reachable++;
     const keepsPath = (i) => {
@@ -104,10 +104,10 @@ export function populate(level) {
     };
     let i = take((s) => reach[s] >= 4 && reach[s] <= 14 && roomy(s) && keepsPath(s));
     if (i < 0) i = take((s) => roomy(s) && keepsPath(s));
-    if (i >= 0) add('mascate', i, 'idle');
+    if (i >= 0) add('peddler', i, 'idle');
   }
 
-  // --- Achados -------------------------------------------------------------
+  // --- Things to find ------------------------------------------------------
   const items = [];
   const drop = (kind, qty = 1, extra = {}) => {
     const i = take();
@@ -118,30 +118,29 @@ export function populate(level) {
     items.push(item);
   };
 
-  if (depth === MAX_DEPTH) {
-    // Suprimentos espalhados pela arena para a última luta.
-    for (let k = 0; k < 3; k++) drop('chumbo', 8);
-    drop('emplastro');
-    drop('emplastro');
-    drop('oleo');
+  if (stretch === LAST_STRETCH) {
+    // Supplies lying around the basin for the last fight.
+    for (let k = 0; k < 3; k++) drop('lead', 8);
+    drop('poultice');
+    drop('poultice');
+    drop('oil');
     return { monsters, items };
   }
 
-  drop('garrafa', 1, { n: depth - 1 });
-  drop('chumbo', rng.int(5, 8));
-  if (depth >= 4) drop('oleo');
-  if (depth === 3) drop(rng.pick(['garrucha', 'arpao']));
+  drop('phone', 1, { n: stretch - 1 });
+  drop('lead', rng.int(5, 8));
+  if (stretch === 3) drop(rng.pick(['coachgun', 'harpoon']));
 
-  const loot = lootTable(depth);
+  const loot = lootTable(stretch);
   const count = 7 + rng.int(0, 3);
   for (let k = 0; k < count; k++) {
     const [category] = rng.weighted(loot, (e) => e[1]);
-    if (category === 'chumbo') {
-      drop('chumbo', rng.int(4, 7));
-    } else if (category === 'sal') {
-      drop('sal', rng.int(4, 9) + depth);
+    if (category === 'lead') {
+      drop('lead', rng.int(4, 7));
+    } else if (category === 'salt') {
+      drop('salt', rng.int(4, 9) + stretch);
     } else if (category === 'equip') {
-      const pool = EQUIPMENT.filter((id) => ITEMS[id].minDepth <= depth);
+      const pool = EQUIPMENT.filter((id) => ITEMS[id].minStretch <= stretch);
       if (pool.length) drop(rng.pick(pool));
     } else if (category === 'relic') {
       drop('relic', 1, { relic: rng.pick(Object.keys(RELICS)) });

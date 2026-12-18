@@ -1,4 +1,4 @@
-// Campo de visão por shadowcasting recursivo (oito octantes) e linha de visão.
+// Field of view by recursive shadowcasting (eight octants), and line of sight.
 import { line } from './grid.js';
 
 const MULT = [
@@ -9,8 +9,8 @@ const MULT = [
 ];
 
 /**
- * Marca em `out` (Uint8Array w*h) as casas visíveis a partir de (ox, oy).
- * @param {(x:number, y:number) => boolean} opaque casa bloqueia a visão?
+ * Marks in `out` (Uint8Array w*h) the squares visible from (ox, oy).
+ * @param {(x:number, y:number) => boolean} opaque does the square block sight?
  */
 export function computeFov(w, h, ox, oy, radius, opaque, out) {
   out.fill(0);
@@ -64,7 +64,7 @@ function clearPath(x0, y0, x1, y1, opaque) {
   return true;
 }
 
-/** Linha de visão simétrica: vale se a linha estiver livre em qualquer um dos sentidos. */
+/** Symmetric line of sight: holds if the line is clear in either direction. */
 export function hasLos(x0, y0, x1, y1, opaque) {
   return clearPath(x0, y0, x1, y1, opaque) || clearPath(x1, y1, x0, y0, opaque);
 }

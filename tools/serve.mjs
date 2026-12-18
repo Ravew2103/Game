@@ -1,4 +1,4 @@
-// Servidor estático mínimo, sem dependências: `npm start` e abra http://localhost:8080
+// A minimal static server with no dependencies: `npm start`, then open http://localhost:8080
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
@@ -23,7 +23,7 @@ createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     let path = normalize(join(root, decodeURIComponent(url.pathname)));
     if (path !== root && !path.startsWith(root + sep)) {
-      res.writeHead(403).end('Proibido');
+      res.writeHead(403).end('Forbidden');
       return;
     }
     if ((await stat(path)).isDirectory()) path = join(path, 'index.html');
@@ -34,8 +34,8 @@ createServer(async (req, res) => {
     });
     res.end(body);
   } catch {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Não encontrado');
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
   }
 }).listen(port, () => {
-  console.log(`Sal & Chumbo em http://localhost:${port}`);
+  console.log(`Salt & Lead at http://localhost:${port}`);
 });

@@ -1,4 +1,4 @@
-// O núcleo: sorteio, geometria da grade, campo de visão e mapas de distância.
+// The core: the dice, grid geometry, field of view and distance maps.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RNG, randomSeed } from '../src/core/rng.js';
@@ -6,7 +6,7 @@ import { cheb, line, lineThrough } from '../src/core/grid.js';
 import { computeFov, hasLos } from '../src/core/fov.js';
 import { distanceField, stepDown, stepUp } from '../src/core/path.js';
 
-/** Monta uma grade a partir de linhas de texto: '#' é obstáculo. */
+/** Builds a grid from rows of text: '#' is an obstacle. */
 function grid(rows) {
   const h = rows.length;
   const w = rows[0].length;
@@ -21,10 +21,10 @@ function grid(rows) {
   return { w, h, wall, find, pass: (i) => !wall(i % w, (i / w) | 0) };
 }
 
-test('sorteio: a mesma semente repete a mesma sequência', () => {
-  const a = new RNG('mare-osso-417');
-  const b = new RNG('mare-osso-417');
-  const c = new RNG('mare-osso-418');
+test('dice: the same seed repeats the same sequence', () => {
+  const a = new RNG('tide-bone-417');
+  const b = new RNG('tide-bone-417');
+  const c = new RNG('tide-bone-418');
   const seqA = Array.from({ length: 50 }, () => a.float());
   const seqB = Array.from({ length: 50 }, () => b.float());
   const seqC = Array.from({ length: 50 }, () => c.float());
@@ -33,8 +33,8 @@ test('sorteio: a mesma semente repete a mesma sequência', () => {
   for (const v of seqA) assert.ok(v >= 0 && v < 1);
 });
 
-test('sorteio: o estado salvo continua de onde parou', () => {
-  const a = new RNG('farol');
+test('dice: a saved state carries on from where it stopped', () => {
+  const a = new RNG('lamp');
   for (let i = 0; i < 37; i++) a.float();
   const b = new RNG(a.state);
   assert.deepEqual(
@@ -43,8 +43,8 @@ test('sorteio: o estado salvo continua de onde parou', () => {
   );
 });
 
-test('sorteio: inteiros dentro do intervalo, com as duas pontas', () => {
-  const rng = new RNG('pontas');
+test('dice: integers stay inside the range, both ends included', () => {
+  const rng = new RNG('ends');
   const seen = new Set();
   for (let i = 0; i < 2000; i++) {
     const n = rng.int(3, 7);
@@ -55,29 +55,29 @@ test('sorteio: inteiros dentro do intervalo, com as duas pontas', () => {
   assert.equal(rng.roll([4, 4]), 4);
 });
 
-test('sorteio: embaralhar não perde nem repete nada', () => {
-  const rng = new RNG('baralho');
+test('dice: a shuffle neither loses nor repeats anything', () => {
+  const rng = new RNG('deck');
   const cards = Array.from({ length: 40 }, (_, i) => i);
   const shuffled = rng.shuffle([...cards]);
   assert.notDeepEqual(shuffled, cards);
   assert.deepEqual([...shuffled].sort((x, y) => x - y), cards);
 });
 
-test('sorteio: peso zero nunca sai, e os pesos são respeitados', () => {
-  const rng = new RNG('pesos');
-  const table = [{ id: 'nunca', w: 0 }, { id: 'raro', w: 1 }, { id: 'comum', w: 9 }];
-  const count = { nunca: 0, raro: 0, comum: 0 };
+test('dice: a weight of zero never comes up, and the weights are respected', () => {
+  const rng = new RNG('weights');
+  const table = [{ id: 'never', w: 0 }, { id: 'rare', w: 1 }, { id: 'common', w: 9 }];
+  const count = { never: 0, rare: 0, common: 0 };
   for (let i = 0; i < 5000; i++) count[rng.weighted(table).id]++;
-  assert.equal(count.nunca, 0);
-  assert.ok(count.comum > count.raro * 5, `comum ${count.comum}, raro ${count.raro}`);
+  assert.equal(count.never, 0);
+  assert.ok(count.common > count.rare * 5, `common ${count.common}, rare ${count.rare}`);
 });
 
-test('sorteio: a semente sorteada é fácil de ditar', () => {
+test('dice: a drawn seed is easy to say aloud', () => {
   for (let i = 0; i < 50; i++) assert.match(randomSeed(), /^[a-z]+-[a-z]+-\d{3}$/);
 });
 
-test('grade: a linha chega ao destino, um passo por vez', () => {
-  const rng = new RNG('linhas');
+test('grid: a line reaches its destination one step at a time', () => {
+  const rng = new RNG('lines');
   for (let k = 0; k < 300; k++) {
     const [x0, y0, x1, y1] = [rng.int(0, 30), rng.int(0, 30), rng.int(0, 30), rng.int(0, 30)];
     const pts = line(x0, y0, x1, y1);
@@ -91,16 +91,16 @@ test('grade: a linha chega ao destino, um passo por vez', () => {
   }
 });
 
-test('grade: a linha que segue adiante passa pelo alvo e tem o comprimento pedido', () => {
+test('grid: a line that carries on passes through the target and has the length asked for', () => {
   const pts = lineThrough(5, 5, 7, 6, 8);
   assert.equal(pts.length, 8);
   assert.ok(pts.some(([x, y]) => x === 7 && y === 6));
   assert.deepEqual(lineThrough(5, 5, 5, 5, 8), []);
-  // Um alvo mais distante que o alcance: a linha para no alcance.
+  // A target farther than the reach: the line stops at the reach.
   assert.equal(lineThrough(0, 0, 20, 0, 6).length, 6);
 });
 
-test('visão: numa sala vazia vê-se um disco do tamanho do raio', () => {
+test('sight: in an empty room you see a disc the size of the radius', () => {
   const w = 21;
   const h = 21;
   const out = new Uint8Array(w * h);
@@ -109,13 +109,13 @@ test('visão: numa sala vazia vê-se um disco do tamanho do raio', () => {
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const d2 = (x - 10) ** 2 + (y - 10) ** 2;
-      if (d2 <= 25) assert.equal(out[y * w + x], 1, `(${x},${y}) devia estar à vista`);
-      if (d2 > 30.25) assert.equal(out[y * w + x], 0, `(${x},${y}) está longe demais`);
+      if (d2 <= 25) assert.equal(out[y * w + x], 1, `(${x},${y}) should be in sight`);
+      if (d2 > 30.25) assert.equal(out[y * w + x], 0, `(${x},${y}) is too far away`);
     }
   }
 });
 
-test('visão: parede esconde o que está atrás dela, mas ela mesma aparece', () => {
+test('sight: a wall hides what is behind it, but shows itself', () => {
   const g = grid([
     '.........',
     '.........',
@@ -126,20 +126,20 @@ test('visão: parede esconde o que está atrás dela, mas ela mesma aparece', ()
   const out = new Uint8Array(g.w * g.h);
   const [x, y] = g.find('@');
   computeFov(g.w, g.h, x, y, 8, g.wall, out);
-  assert.equal(out[2 * g.w + 4], 1, 'a parede é vista');
-  assert.equal(out[1 * g.w + 4], 0, 'atrás da parede, não');
+  assert.equal(out[2 * g.w + 4], 1, 'the wall is seen');
+  assert.equal(out[1 * g.w + 4], 0, 'what is behind it is not');
   assert.equal(out[0 * g.w + 4], 0);
-  assert.equal(out[3 * g.w + 0], 1, 'o corredor ao lado, sim');
+  assert.equal(out[3 * g.w + 0], 1, 'the corridor beside you is');
 });
 
-test('visão: fora do mapa não quebra nem marca nada', () => {
+test('sight: off the map nothing breaks and nothing is marked', () => {
   const out = new Uint8Array(25).fill(1);
   computeFov(5, 5, -3, 9, 4, () => false, out);
   assert.equal(out.reduce((s, v) => s + v, 0), 0);
 });
 
-test('visão: a linha de visão vale igual nos dois sentidos', () => {
-  const rng = new RNG('simetria');
+test('sight: line of sight holds the same in both directions', () => {
+  const rng = new RNG('symmetry');
   const w = 24;
   const h = 16;
   const walls = new Uint8Array(w * h);
@@ -152,10 +152,10 @@ test('visão: a linha de visão vale igual nos dois sentidos', () => {
     assert.equal(there, hasLos(x1, y1, x0, y0, opaque));
     if (there) seen++;
   }
-  assert.ok(seen > 100 && seen < 1400, `amostra desequilibrada: ${seen}`);
+  assert.ok(seen > 100 && seen < 1400, `lopsided sample: ${seen}`);
 });
 
-test('caminhos: as distâncias contornam a parede', () => {
+test('paths: distances go around a wall', () => {
   const g = grid([
     '.......',
     '.###...',
@@ -170,14 +170,14 @@ test('caminhos: as distâncias contornam a parede', () => {
   assert.equal(dist[ay * g.w + ax], 0);
   assert.equal(dist[3 * g.w + 2], 1);
   assert.equal(dist[4 * g.w + 2], 2);
-  assert.equal(dist[4 * g.w + 3], 2, 'a quina se corta na diagonal quando um dos lados está livre');
+  assert.equal(dist[4 * g.w + 3], 2, 'a corner is cut diagonally when one of its sides is free');
   assert.equal(dist[by * g.w + bx], 3);
-  assert.equal(dist[1 * g.w + 1], -1, 'parede é inalcançável');
-  // O canto de cima à esquerda só se alcança dando a volta por baixo.
+  assert.equal(dist[1 * g.w + 1], -1, 'a wall cannot be reached');
+  // The top left corner is only reached by going round underneath.
   assert.equal(dist[0], 8);
 });
 
-test('caminhos: não se passa na diagonal entre dois obstáculos', () => {
+test('paths: no slipping diagonally between two obstacles', () => {
   const g = grid([
     'A#.',
     '#..',
@@ -186,7 +186,7 @@ test('caminhos: não se passa na diagonal entre dois obstáculos', () => {
   const dist = distanceField(g.w, g.h, [0], g.pass);
   assert.equal(dist[1 * g.w + 1], -1);
   assert.equal(dist[2 * g.w + 2], -1);
-  // Com um dos lados livre, a diagonal vale.
+  // With one of the sides free, the diagonal is allowed.
   const open = grid([
     'A..',
     '#..',
@@ -195,8 +195,8 @@ test('caminhos: não se passa na diagonal entre dois obstáculos', () => {
   assert.equal(distanceField(open.w, open.h, [0], open.pass)[1 * open.w + 1], 1);
 });
 
-test('caminhos: casa evitada por escolha não fecha a diagonal; parede fecha', () => {
-  // '^' é chão onde não se quer pisar: fica fora do caminho, mas não é quina de parede.
+test('paths: a square avoided by choice does not close the diagonal; a wall does', () => {
+  // '^' is ground you would rather not step on: it stays off the path, but it is no wall corner.
   const rows = [
     'A^.',
     '^..',
@@ -205,13 +205,13 @@ test('caminhos: casa evitada por escolha não fecha a diagonal; parede fecha', (
   const g = grid(rows);
   const avoid = (i) => g.pass(i) && rows[(i / g.w) | 0][i % g.w] !== '^';
   const strict = distanceField(g.w, g.h, [0], avoid);
-  assert.equal(strict[1 * g.w + 1], -1, 'sem dizer o que é parede, a casa evitada vale como obstáculo');
+  assert.equal(strict[1 * g.w + 1], -1, 'unless told what a wall is, the avoided square counts as an obstacle');
   const dist = distanceField(g.w, g.h, [0], avoid, undefined, g.pass);
-  assert.equal(dist[1 * g.w + 1], 1, 'a diagonal rente às casas evitadas vale');
-  assert.equal(dist[1], -1, 'e nelas continua sem pisar');
+  assert.equal(dist[1 * g.w + 1], 1, 'the diagonal past the avoided squares is allowed');
+  assert.equal(dist[1], -1, 'and they are still not stepped on');
   assert.equal(dist[1 * g.w + 0], -1);
   assert.equal(dist[2 * g.w + 0], 2);
-  // Entre duas paredes, nada muda.
+  // Between two walls nothing changes.
   const walls = grid([
     'A#.',
     '#..',
@@ -220,15 +220,15 @@ test('caminhos: casa evitada por escolha não fecha a diagonal; parede fecha', (
   assert.equal(distanceField(walls.w, walls.h, [0], walls.pass, undefined, walls.pass)[1 * walls.w + 1], -1);
 });
 
-test('caminhos: o limite de passos corta a busca', () => {
+test('paths: the step limit cuts the search short', () => {
   const g = grid(['..........']);
   const dist = distanceField(g.w, g.h, [0], g.pass, 4);
   assert.equal(dist[4], 4);
   assert.equal(dist[5], -1);
 });
 
-test('caminhos: descer o mapa de distâncias leva à origem pelo caminho mais curto', () => {
-  const rng = new RNG('labirinto');
+test('paths: going down the distance map leads to the source by the shortest way', () => {
+  const rng = new RNG('maze');
   const w = 30;
   const h = 20;
   const walls = new Uint8Array(w * h);
@@ -236,7 +236,7 @@ test('caminhos: descer o mapa de distâncias leva à origem pelo caminho mais cu
   walls[0] = 0;
   const pass = (i) => walls[i] === 0;
   const dist = distanceField(w, h, [0], pass);
-  // A mesma regra de quem anda: nada de diagonal espremida entre dois obstáculos.
+  // The same rule as for anything that walks: no diagonal squeezed between two obstacles.
   const canStep = (x, y, dx, dy) => pass(y * w + x) && !(dx && dy && !pass((y - dy) * w + x) && !pass(y * w + x - dx));
   let walked = 0;
   for (let i = 0; i < w * h; i++) {
@@ -244,7 +244,7 @@ test('caminhos: descer o mapa de distâncias leva à origem pelo caminho mais cu
     let [x, y] = [i % w, (i / w) | 0];
     for (let steps = dist[i]; steps > 0; steps--) {
       const dir = stepDown(dist, w, h, x, y, canStep, rng);
-      assert.ok(dir, `sem passo a partir de (${x},${y})`);
+      assert.ok(dir, `no step from (${x},${y})`);
       x += dir[0];
       y += dir[1];
       assert.equal(dist[y * w + x], steps - 1);
@@ -252,10 +252,10 @@ test('caminhos: descer o mapa de distâncias leva à origem pelo caminho mais cu
     assert.equal(y * w + x, 0);
     walked++;
   }
-  assert.ok(walked > 100, `labirinto fechado demais: ${walked}`);
+  assert.ok(walked > 100, `the maze is too closed: ${walked}`);
 });
 
-test('caminhos: na origem não há para onde descer; subir afasta', () => {
+test('paths: at the source there is nowhere to go down to; going up moves away', () => {
   const g = grid([
     '.....',
     '.....',
@@ -267,5 +267,5 @@ test('caminhos: na origem não há para onde descer; subir afasta', () => {
   const up = stepUp(dist, g.w, g.h, 1, 1, any);
   assert.ok(up);
   assert.ok(dist[(1 + up[1]) * g.w + 1 + up[0]] > dist[1 * g.w + 1]);
-  assert.equal(stepUp(dist, g.w, g.h, 4, 1, any), null, 'já está o mais longe possível');
+  assert.equal(stepUp(dist, g.w, g.h, 4, 1, any), null, 'already as far away as it gets');
 });

@@ -1,7 +1,7 @@
-/* Sal & Chumbo — a luz de um lampião num abismo de sal.
-   Uma família tipográfica só (Courier Prime): negrito para os caracteres do mapa
-   e os títulos, regular para o texto, itálico para nomes de lugares, como nas
-   cartas náuticas. Molduras de linha dupla, como a margem de uma carta. */
+/* Salt & Lead — the light of one lamp in an abyss of salt.
+   A single type family (Courier Prime): bold for the pictures on the map and the
+   headings, regular for text, italic for the names of places, as on a sea chart.
+   Double-ruled frames, like the margin of a chart. */
 
 @font-face {
   font-family: "Courier Prime";
@@ -35,7 +35,7 @@
 :root {
   color-scheme: dark;
 
-  /* fundo: do abismo à superfície dos painéis */
+  /* ground: from the abyss up to the face of the panels */
   --abyss: #071820;
   --seabed: #0c2530;
   --panel: #10303c;
@@ -43,19 +43,24 @@
   --line: #2c5a66;
   --line-strong: #47808f;
 
-  /* tinta */
+  /* ink */
   --salt: #e6f0ee;
   --salt-dim: #b4c8c8;
   --lead: #8a9aa3;
   --cold: #7fb1c6;
 
-  /* a chama e o que ela mostra */
+  /* the flame and what it shows */
   --amber: #f2a93b;
   --flame: #ffc56e;
   --on-amber: #1d1404;
   --rust: #e2674a;
   --coral: #e58aa8;
   --kelp: #94bd7c;
+
+  /* him, and the light he is walking to */
+  --violet: #9a8fd0;
+  --wick: #7d74b0;
+  --brine: #5fa8c4;
 
   --font: "Courier Prime", "Courier New", Courier, monospace;
   --text-xs: 0.75rem;
@@ -72,6 +77,9 @@
   --gap-5: 1.5rem;
   --gap-6: 2.25rem;
   --radius: 2px;
+
+  /* the strip of horizon above the map */
+  --horizon-h: 7.3125rem;
 }
 
 *,
@@ -94,7 +102,7 @@ body {
   line-height: 1.5;
   overflow: hidden;
   overscroll-behavior: none;
-  /* numa fonte de largura fixa, "fi" numa casa só desalinha tudo */
+  /* in a fixed-width face, an "fi" squeezed into one cell throws every picture out of line */
   font-variant-ligatures: none;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -154,7 +162,7 @@ input {
   height: 100%;
 }
 
-/* A nota de carregamento só aparece se o jogo demorar (ou não puder) começar. */
+/* The loading note only shows if the game is slow to start (or cannot). */
 .boot-note {
   position: fixed;
   inset: auto var(--gap-4) var(--gap-4);
@@ -177,7 +185,7 @@ input {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Botões */
+/* Buttons */
 
 .btn {
   display: flex;
@@ -250,9 +258,16 @@ input {
 .btn[aria-disabled="true"] kbd {
   color: var(--lead);
 }
+.btn .sprite {
+  align-self: center;
+  font-size: 9px;
+}
+.btn[aria-disabled="true"] .sprite {
+  opacity: 0.45;
+}
 
 /* ------------------------------------------------------------------------ */
-/* Tela de título */
+/* Title screen */
 
 #title {
   display: flex;
@@ -262,7 +277,7 @@ input {
   padding: var(--gap-4) var(--gap-4) var(--gap-5);
   overflow-y: auto;
 }
-/* Centraliza na altura sem cortar o topo quando a tela é baixa. */
+/* Centres it vertically without cutting off the top when the screen is short. */
 #title > :first-child {
   margin-top: auto;
 }
@@ -320,15 +335,32 @@ input {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Tela de jogo: mapa à esquerda, sonda e painel à direita */
+/* Game screen: the horizon and the map on the left, the road and the panel on the right */
 
 #game {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 22rem;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
+    "sky   side"
     "stage side"
     "log   side";
+}
+
+/* The horizon: where you are going, drawn small. The same facts are in the panel and the log. */
+#skyline {
+  grid-area: sky;
+  position: relative;
+  height: var(--horizon-h);
+  min-width: 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: var(--abyss);
+}
+#horizon {
+  display: block;
+  position: absolute;
+  inset: 0;
 }
 
 #stage {
@@ -347,12 +379,13 @@ input {
   cursor: crosshair;
   outline: none;
 }
-#stage.dive #map {
-  animation: dive 0.55s ease-out both;
+#stage.advance #map {
+  animation: advance 0.55s ease-out both;
 }
-@keyframes dive {
+@keyframes advance {
   from {
     opacity: 0;
+    transform: translateX(1.5rem);
   }
 }
 #stage.hurt::after {
@@ -368,8 +401,17 @@ input {
     opacity: 0;
   }
 }
+/* He has put your lamp out. */
+#stage.snuffed::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 6rem rgba(154, 143, 208, 0.55);
+  animation: hurt 0.9s ease-out both;
+}
 
-/* O nome do lugar, escrito sobre o mapa como numa carta. */
+/* The name of the place, written across the map as on a chart. */
 .banner {
   position: absolute;
   inset: 16% 0 auto;
@@ -426,7 +468,7 @@ input {
   pointer-events: none;
 }
 
-/* Diário: as últimas linhas, as mais velhas mais apagadas. */
+/* The log: the last few lines, the older ones fainter. */
 #log {
   grid-area: log;
   position: relative;
@@ -435,7 +477,7 @@ input {
   border-top: 1px solid var(--line);
   background: var(--seabed);
 }
-/* O que se vê na casa apontada. Se o texto for longo, cobre as linhas mais velhas do diário. */
+/* What is on the square pointed at. If the text runs long, it covers the oldest lines of the log. */
 .look {
   position: absolute;
   inset: var(--gap-2) var(--gap-4) auto;
@@ -488,32 +530,32 @@ input {
   font-weight: 700;
 }
 
-/* Lateral: a sonda (profundidade) e o painel. */
+/* The side: the road (how far there is to go) and the panel. */
 #side {
   grid-area: side;
   display: grid;
   grid-template-columns: 3.25rem minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
-    "sound hud"
-    "sound actions";
+    "road hud"
+    "road actions";
   min-height: 0;
   border-left: 3px double var(--line);
   background: var(--seabed);
 }
 
-/* A sonda: uma linha de prumo com as dez descidas marcadas em braças.
-   O peso âmbar mostra onde você está; o que ficou para cima esfria. */
-.sound {
-  grid-area: sound;
+/* The road: a line with the ten stretches marked in miles still to go.
+   The amber weight shows where you are; what lies behind you goes cold. */
+.road {
+  grid-area: road;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: var(--gap-4) 0 var(--gap-5);
   border-right: 1px solid var(--line);
 }
-.sound::before {
-  content: "braças";
+.road::before {
+  content: "miles";
   padding-right: 0.45rem;
   text-align: right;
   font-style: italic;
@@ -521,7 +563,7 @@ input {
   line-height: 1;
   color: var(--lead);
 }
-.sound li {
+.road li {
   position: relative;
   padding-right: 0.7rem;
   text-align: right;
@@ -529,7 +571,7 @@ input {
   line-height: 1;
   color: var(--lead);
 }
-.sound li::after {
+.road li::after {
   content: "";
   position: absolute;
   right: 0;
@@ -538,17 +580,17 @@ input {
   height: 1px;
   background: var(--line-strong);
 }
-.sound li.past {
+.road li.past {
   color: var(--cold);
 }
-.sound li.past::after {
+.road li.past::after {
   background: var(--cold);
 }
-.sound li.here {
+.road li.here {
   color: var(--flame);
   font-weight: 700;
 }
-.sound li.here::after {
+.road li.here::after {
   right: -0.3rem;
   top: calc(50% - 0.3rem);
   width: 0.6rem;
@@ -585,7 +627,7 @@ input {
   font-size: var(--text-sm);
   color: var(--salt-dim);
 }
-/* A experiência: um fio sob o nome, que enche até o próximo nível. */
+/* Experience: a thread under the name that fills up to the next level. */
 .xp {
   display: block;
   height: 2px;
@@ -629,14 +671,14 @@ input {
   text-align: right;
   font-weight: 700;
 }
-#stat-sal .num,
-#stat-foco .pips {
+#stat-salt .num,
+#stat-focus .pips {
   grid-column: 2 / -1;
 }
-#stat-sal .num {
+#stat-salt .num {
   text-align: left;
 }
-#stat-sal .lvl {
+#stat-salt .lvl {
   display: none;
 }
 .bar {
@@ -677,7 +719,7 @@ input {
   background: var(--salt);
   border-color: var(--salt);
 }
-#stat-foco .pips i.on {
+#stat-focus .pips i.on {
   background: var(--amber);
   border-color: var(--amber);
 }
@@ -697,13 +739,22 @@ input {
   color: var(--salt-dim);
 }
 
-/* O cinto, escrito como um rol de carga: tecla, sinal no mapa, nome, quantos. */
+/* One of the map's pictures, small, beside the words that name it. */
+.sprite {
+  flex: none;
+  margin: 0;
+  font: 700 8px/1 var(--font);
+  white-space: pre;
+  user-select: none;
+}
+
+/* The belt, written like a cargo list: key, picture, name, how many. */
 .belt {
   display: grid;
 }
 .belt button {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--gap-2);
   margin: 0 -0.3rem;
   padding: 0.1rem 0.3rem;
@@ -723,15 +774,9 @@ input {
   font-weight: 700;
   color: var(--amber);
 }
-.belt .glyph {
-  width: 1em;
-  text-align: center;
-  font-weight: 700;
-}
 .belt .leader {
   flex: 1;
-  align-self: flex-end;
-  height: 0.45em;
+  height: 0;
   border-top: 1px dotted var(--line-strong);
 }
 .belt .count {
@@ -744,7 +789,7 @@ input {
   color: var(--lead);
   font-weight: 400;
 }
-.belt button.empty .glyph {
+.belt button.empty .sprite {
   opacity: 0.45;
 }
 
@@ -758,14 +803,32 @@ input {
 }
 .seen li {
   display: flex;
+  align-items: center;
   gap: var(--gap-2);
+  min-height: 1.75rem;
   font-size: var(--text-sm);
   white-space: nowrap;
 }
-.seen li b {
-  flex: none;
-  width: 1em;
-  text-align: center;
+/* His name is long, and it is the one line here that must never be cut short: it gets two rows. */
+.seen .him {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--gap-2);
+  padding-block: var(--gap-1);
+  white-space: normal;
+}
+.seen .him .sprite {
+  grid-row: 1 / span 2;
+}
+.seen .him span {
+  color: var(--violet);
+  overflow: visible;
+  align-self: end;
+}
+.seen .him small {
+  margin-left: 0;
+  padding-left: 0;
+  align-self: start;
 }
 .seen li span {
   overflow: hidden;
@@ -786,7 +849,7 @@ input {
   font-weight: 700;
 }
 
-/* Ações */
+/* Actions */
 #actions {
   grid-area: actions;
   display: grid;
@@ -840,8 +903,11 @@ input {
   display: none;
 }
 
-/* Janela baixa: o painel aperta os espaços e o cinto vira uma fileira. */
+/* A short window: the panel tightens up and the belt becomes a single row. */
 @media (min-width: 860px) and (max-height: 760px) {
+  :root {
+    --horizon-h: 5.5rem;
+  }
   #hud {
     gap: var(--gap-2);
     padding: var(--gap-3) var(--gap-4);
@@ -876,21 +942,25 @@ input {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Telas estreitas ou baixas: estado em cima, mapa no meio, botões embaixo */
+/* Narrow or short screens: your state on top, the horizon and the map in the middle, buttons below */
 
 @media (max-width: 859px), (max-height: 519px) {
+  :root {
+    --horizon-h: 4.125rem;
+  }
   #game {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       "hud"
+      "sky"
       "stage"
       "actions";
   }
   #side {
     display: contents;
   }
-  .sound,
+  .road,
   .seen,
   .belt,
   .xp,
@@ -898,7 +968,7 @@ input {
     display: none;
   }
 
-  /* O painel vira três linhas: lugar e sal; vida e foco; arma e lampião. */
+  /* The panel becomes three lines: place and salt; health and focus; weapon and lamp. */
   #hud {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -923,16 +993,16 @@ input {
     display: inline;
     font-size: inherit;
   }
-  #hud-fathoms {
+  #hud-miles {
     white-space: nowrap;
   }
-  #stat-sal {
+  #stat-salt {
     grid-area: 1 / 2;
   }
   #stat-hp {
     grid-area: 2 / 1;
   }
-  #stat-foco {
+  #stat-focus {
     grid-area: 2 / 2;
   }
   #stat-gun {
@@ -948,13 +1018,13 @@ input {
   .stat .num {
     min-width: 0;
   }
-  #stat-sal {
+  #stat-salt {
     grid-template-columns: auto auto minmax(0, 1fr);
   }
-  #stat-sal .num {
+  #stat-salt .num {
     grid-column: auto;
   }
-  #stat-sal .lvl {
+  #stat-salt .lvl {
     display: block;
     text-align: right;
     color: var(--salt-dim);
@@ -1031,8 +1101,8 @@ input {
   }
 }
 
-/* Celular deitado: os botões vão para o lado, para sobrar altura ao mapa,
-   e o painel cabe em duas linhas. */
+/* A phone on its side: the buttons move to the side to leave the map some height,
+   the panel fits in two lines, and the horizon gives its rows to the map. */
 @media (max-height: 519px) and (min-width: 560px) {
   #game {
     grid-template-columns: minmax(0, 1fr) 9.5rem;
@@ -1040,6 +1110,9 @@ input {
     grid-template-areas:
       "hud   hud"
       "stage actions";
+  }
+  #skyline {
+    display: none;
   }
   #actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1057,7 +1130,7 @@ input {
   .who {
     grid-area: 1 / 1 / auto / span 2;
   }
-  #stat-sal {
+  #stat-salt {
     grid-area: 1 / 3;
   }
   .badges {
@@ -1069,7 +1142,7 @@ input {
   #stat-hp {
     grid-area: 2 / 1;
   }
-  #stat-foco {
+  #stat-focus {
     grid-area: 2 / 2;
   }
   #stat-gun {
@@ -1091,7 +1164,7 @@ input {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Janelas: páginas do diário, com margem de carta náutica */
+/* Windows: pages of the log, with the margin of a sea chart */
 
 .veil {
   position: fixed;
@@ -1103,7 +1176,7 @@ input {
   padding: max(var(--gap-3), env(safe-area-inset-top)) var(--gap-3) max(var(--gap-3), env(safe-area-inset-bottom));
   background: rgba(3, 11, 16, 0.8);
 }
-/* O título e os botões de fechar ficam parados; o miolo rola. */
+/* The heading and the closing buttons stay put; the middle scrolls. */
 .sheet {
   display: flex;
   flex-direction: column;
@@ -1171,7 +1244,7 @@ input {
   margin-top: var(--gap-4);
 }
 .sheet-scroll > .sheet-actions {
-  /* espaço para o contorno de foco não ser cortado pela rolagem */
+  /* room for the focus ring not to be clipped by the scrolling */
   padding: 2px;
 }
 .sheet-scroll > .sheet-actions:first-child {
@@ -1245,15 +1318,62 @@ input {
   font-weight: 700;
   white-space: nowrap;
 }
-.legend {
+.guide {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
-  gap: 0.1rem var(--gap-4);
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.4rem var(--gap-4);
 }
-.legend b {
-  display: inline-block;
-  width: 1.4em;
+.guide li {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  font-size: var(--text-sm);
+  color: var(--salt-dim);
+}
+.guide .sprite {
+  font-size: 9px;
+}
+
+/* A picture at the head of a window: where it starts, who calls, how it ends. */
+.scene {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto var(--gap-4);
+  overflow: hidden;
+  font: 700 clamp(8px, 2.55vw, 13px) / 1.1 var(--font);
+  color: var(--lead);
+  white-space: pre;
+  user-select: none;
+}
+.scene .k-s {
+  color: var(--salt);
+}
+.scene .k-t {
+  color: var(--salt-dim);
+}
+.scene .k-a {
+  color: var(--amber);
+}
+.scene .k-f {
   color: var(--flame);
+}
+.scene .k-v {
+  color: var(--violet);
+}
+.scene .k-w {
+  color: var(--wick);
+}
+.scene .k-c {
+  color: #5f93a6;
+}
+.scene .k-g {
+  color: var(--line-strong);
+}
+.scene .k-d {
+  color: var(--lead);
+}
+.scene .k-b {
+  color: var(--brine);
 }
 .diary {
   max-height: min(46vh, 24rem);
@@ -1314,14 +1434,6 @@ input {
   text-align: center;
   margin-bottom: var(--gap-4);
 }
-.epitaph .glyph {
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  color: var(--amber);
-}
-.epitaph.dead .glyph {
-  color: var(--lead);
-}
 .epitaph p {
   margin-inline: auto;
 }
@@ -1332,6 +1444,17 @@ input {
   }
   .sheet .prose p {
     font-size: var(--text-md);
+  }
+}
+@media (max-width: 480px) {
+  /* three buttons side by side do not fit a phone held upright */
+  .sheet-actions--row {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .sheet-actions--row .btn {
+    flex: none;
+    width: 100%;
   }
 }
 

@@ -1,132 +1,132 @@
-// Perícias (escolhidas ao subir de nível) e relíquias (achadas ou compradas).
-// Os efeitos ficam nas regras do jogo; aqui só nome e descrição.
+// Skills (picked when you gain a level) and relics (found or bought).
+// What they do lives in the game rules; here, only names and descriptions.
 
 export const PERKS = {
-  mao_firme: {
-    name: 'Mão firme',
-    desc: '+10% de mira com armas de fogo.',
+  steady_hand: {
+    name: 'Steady hand',
+    desc: '+10% aim with firearms.',
   },
-  olho_morto: {
-    name: 'Olho morto',
-    desc: '+10% de chance de acerto crítico, com tiro ou lâmina.',
+  dead_eye: {
+    name: 'Dead eye',
+    desc: '+10% chance of a critical hit, bullet or blade.',
   },
-  gatilho_leve: {
-    name: 'Gatilho leve',
-    desc: 'Um em cada cinco tiros não gasta a bala.',
+  light_trigger: {
+    name: 'Light trigger',
+    desc: 'One shot in five does not spend its round.',
   },
-  armeiro: {
-    name: 'Dedos de armeiro',
-    desc: 'Recarrega a arma inteira em um turno.',
+  gunsmith: {
+    name: "Gunsmith's fingers",
+    desc: 'Reloads the whole gun in one turn.',
   },
-  couro: {
-    name: 'Couro curtido',
-    desc: '+6 de vida máxima.',
+  tanned_hide: {
+    name: 'Tanned hide',
+    desc: '+6 maximum health.',
   },
-  faroleiro: {
-    name: 'Olho de faroleiro',
-    desc: 'O lampião ilumina 2 casas mais longe e gasta um terço a menos de óleo.',
+  keeper_eye: {
+    name: "Keeper's eye",
+    desc: 'The lamp reaches 2 squares farther and burns a third less oil.',
   },
-  sangue_frio: {
-    name: 'Sangue-frio',
-    desc: '+1 de foco máximo. Você chega a cada descida com o foco cheio.',
+  cold_blood: {
+    name: 'Cold blood',
+    desc: '+1 maximum focus. You start every stretch with focus full.',
   },
-  acougueiro: {
-    name: 'Mão de açougueiro',
-    desc: '+2 de dano com lâmina. Matar com a lâmina sempre devolve 1 de foco.',
+  butcher: {
+    name: "Butcher's hand",
+    desc: '+2 blade damage. A kill with the blade always gives back 1 focus.',
   },
-  pe_leve: {
-    name: 'Pé leve',
-    desc: '+10% de esquiva. As criaturas só percebem você de mais perto.',
+  light_foot: {
+    name: 'Light foot',
+    desc: '+10% dodge. Creatures only notice you from closer.',
   },
-  catador: {
-    name: 'Catador',
-    desc: 'Acha metade a mais de chumbo e de sal.',
+  scavenger: {
+    name: 'Scavenger',
+    desc: 'Finds half again as much lead and salt.',
   },
-  sal_na_ferida: {
-    name: 'Sal na ferida',
-    desc: 'Quem leva tiro seu sangra: 1 de dano por turno, por 3 turnos.',
+  salt_wound: {
+    name: 'Salt in the wound',
+    desc: 'Whatever you shoot bleeds: 1 damage a turn for 3 turns.',
   },
-  misericordia: {
-    name: 'Tiro de misericórdia',
-    desc: '+50% de dano contra quem já perdeu metade da vida.',
+  mercy: {
+    name: 'Mercy shot',
+    desc: '+50% damage against anything that has lost half its health.',
   },
-  salgador: {
-    name: 'Salgador',
-    desc: 'O círculo de sal custa 3 em vez de 5 e dura o dobro.',
+  salter: {
+    name: 'Salter',
+    desc: 'The salt circle costs 3 instead of 5 and lasts twice as long.',
   },
-  dinamiteiro: {
-    name: 'Dinamiteiro',
-    desc: 'Explosões não ferem você. Ganha uma dinamite agora.',
+  dynamiter: {
+    name: 'Dynamiter',
+    desc: 'Blasts do not hurt you. You get a stick of dynamite now.',
   },
-  trespassar: {
-    name: 'Bala trespassante',
-    desc: 'Tiros críticos atravessam o alvo e acertam o próximo na linha.',
+  through_shot: {
+    name: 'Through and through',
+    desc: 'Critical shots pass through the target and hit the next one in line.',
   },
-  casca: {
-    name: 'Casca grossa',
-    desc: 'Abate 1 de dano de cada golpe que você leva.',
+  thick_shell: {
+    name: 'Thick shell',
+    desc: 'Takes 1 off every blow that lands on you.',
   },
-  coracao: {
-    name: 'Coração de baleia',
-    desc: 'Recupera 1 de vida a cada 10 turnos.',
+  whale_heart: {
+    name: 'Whale heart',
+    desc: 'Restores 1 health every 10 turns.',
   },
-  duelista: {
-    name: 'Duelista',
-    desc: '+25% de dano quando só há um inimigo à vista.',
+  duelist: {
+    name: 'Duelist',
+    desc: '+25% damage when only one enemy is in sight.',
   },
 };
 
 export const RELICS = {
-  bussola: {
-    name: 'bússola sem norte',
-    desc: 'Aponta para baixo: mostra onde fica a descida de cada nível.',
+  compass: {
+    name: 'northless compass',
+    desc: 'Points onward: shows where the way on lies in every stretch.',
   },
-  buzio: {
-    name: 'búzio dos afogados',
-    desc: 'Encostado no ouvido, entrega as criaturas próximas, mesmo atrás de paredes.',
+  radio: {
+    name: 'pocket radio',
+    desc: 'Held to the ear, it crackles when creatures are near, even through walls.',
   },
-  lente: {
-    name: 'lente de farol',
-    desc: 'O lampião ilumina 2 casas mais longe.',
+  lens: {
+    name: 'lighthouse lens',
+    desc: 'The lamp reaches 2 squares farther.',
   },
-  tambor: {
-    name: 'tambor de sete câmaras',
-    desc: 'Toda arma de fogo carrega uma bala a mais.',
+  cylinder: {
+    name: 'seven-chamber cylinder',
+    desc: 'Every firearm holds one more round.',
   },
-  moeda: {
-    name: 'moeda do barqueiro',
-    desc: 'Paga a sua passagem de volta: uma vez, em vez de morrer, você levanta com metade da vida.',
+  coin: {
+    name: "ferryman's coin",
+    desc: 'Pays your way back: once, instead of dying, you get up with half your health.',
   },
-  ancora: {
-    name: 'âncora de bolso',
-    desc: 'Ninguém puxa nem empurra você.',
+  anchor: {
+    name: 'pocket anchor',
+    desc: 'Nothing pulls you or pushes you.',
   },
-  dente: {
-    name: 'dente de cachalote',
-    desc: '+2 de dano com lâmina.',
+  tooth: {
+    name: 'whale tooth',
+    desc: '+2 blade damage.',
   },
-  cantil: {
-    name: 'cantil sem fundo',
-    desc: 'Emplastro e rum recuperam metade a mais de vida.',
+  canteen: {
+    name: 'bottomless canteen',
+    desc: 'Poultice and rum restore half again as much health.',
   },
-  sino: {
-    name: 'sino de neblina',
-    desc: 'Ao chegar a uma nova descida, todas as criaturas estão dormindo.',
+  bell: {
+    name: 'fog bell',
+    desc: 'When you reach a new stretch, every creature in it is asleep.',
   },
-  olho_vidro: {
-    name: 'olho de vidro',
-    desc: 'Enxerga o que se esconde: iscas de peixe-lanterna e enguias enterradas.',
+  glass_eye: {
+    name: 'glass eye',
+    desc: 'Sees what hides: angler lures and buried eels.',
   },
-  pederneira: {
-    name: 'pederneira teimosa',
-    desc: 'Nada apaga a sua chama à força, e ninguém bebe o seu óleo.',
+  lighter: {
+    name: 'stubborn lighter',
+    desc: 'Nothing puts your flame out by force, and nothing drinks your oil.',
   },
 };
 
-/** Vida que cada nível de experiência acrescenta. */
+/** Health each level of experience adds. */
 export const HP_PER_LEVEL = 2;
 
-/** Experiência necessária para passar do nível `level` ao seguinte. */
+/** Experience needed to go from `level` to the next. */
 export function xpToNext(level) {
   return 30 + 25 * (level - 1);
 }

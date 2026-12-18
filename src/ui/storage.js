@@ -1,5 +1,8 @@
-// O que fica guardado neste navegador: a descida em curso, os registros e as preferências.
-// O armazenamento pode faltar ou falhar; nesse caso tudo vale só até a página fechar.
+// What is kept in this browser: the crossing under way, the records and the preferences.
+// Storage may be missing or fail; then everything lasts only until the page closes.
+//
+// The keys date from the game's first version, which was in Portuguese. They stay as they
+// are so that what people already have saved under them is still found.
 
 const KEYS = {
   save: 'sal-e-chumbo:descida',
@@ -15,7 +18,7 @@ function read(key) {
     const raw = localStorage.getItem(key);
     if (raw !== null) return JSON.parse(raw);
   } catch {
-    // sem armazenamento, ou conteúdo ilegível: vale o que estiver na memória
+    // no storage, or unreadable contents: what is in memory stands
   }
   return memory.has(key) ? memory.get(key) : null;
 }
@@ -27,7 +30,7 @@ function write(key, value) {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // segue só na memória
+    // carry on in memory only
   }
 }
 
@@ -35,16 +38,18 @@ export const loadSave = () => read(KEYS.save);
 export const storeSave = (data) => write(KEYS.save, data);
 export const clearSave = () => write(KEYS.save, null);
 
+/** Finished crossings, highest score first. */
 export function loadRecords() {
   const list = read(KEYS.records);
-  return Array.isArray(list) ? list : [];
+  if (!Array.isArray(list)) return [];
+  return list.filter((r) => r && typeof r === 'object').sort((a, b) => (b.score || 0) - (a.score || 0));
 }
 
-/** Acrescenta o resumo de uma descida e devolve a lista, da maior pontuação para a menor. */
+/** Adds the summary of a crossing and returns the list, highest score first. */
 export function addRecord(summary) {
   const list = loadRecords();
   list.push({ ...summary, at: Date.now() });
-  list.sort((a, b) => b.score - a.score);
+  list.sort((a, b) => (b.score || 0) - (a.score || 0));
   const top = list.slice(0, RECORD_LIMIT);
   write(KEYS.records, top);
   return top;

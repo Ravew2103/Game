@@ -1,18 +1,18 @@
-// Piloto automático: viajar até uma casa e explorar sozinho.
-// Só usa o que você já viu, evita o que machuca e nunca ataca.
+// The autopilot: travelling to a square, and exploring by itself.
+// It only uses what you have already seen, keeps off what hurts, and never attacks.
 import { distanceField, stepDown } from '../core/path.js';
 import { TILES, isHazard } from '../data/tiles.js';
 import { MONSTERS } from '../data/monsters.js';
 
-/** Casas conhecidas por onde o piloto aceita passar. */
+/** Known squares the autopilot is willing to cross. */
 function knownSafe(game) {
   const { tiles, explored } = game.map;
   return (i) => explored[i] === 1 && TILES[tiles[i]].pass && !isHazard(tiles[i]);
 }
 
 /**
- * Casas conhecidas onde se pode pisar, machuquem ou não. O piloto não entra nas que machucam,
- * mas passa na diagonal rente a elas: para o jogo, só parede fecha uma quina.
+ * Known squares that can be stepped on, whether they hurt or not. The autopilot does not enter the
+ * ones that hurt, but it does slip past them diagonally: in this game only a wall closes a corner.
  */
 function knownOpen(game) {
   const { tiles, explored } = game.map;
@@ -20,9 +20,10 @@ function knownOpen(game) {
 }
 
 /**
- * Casas ocupadas por criaturas que você está vendo: o piloto dá a volta.
- * Quem não sai do lugar nem ataca (o Mascate) fica na memória depois de visto;
- * sem isso, o caminho mudaria conforme ele entra e sai da vista.
+ * Squares taken by creatures you can see: the autopilot goes around them.
+ * Whatever neither moves nor attacks (the Peddler) is remembered once seen;
+ * otherwise the route would change as he came in and out of view. The man in the
+ * black slicker is gone around too, while you can see him.
  */
 function occupied(game) {
   const { map } = game;
@@ -33,10 +34,12 @@ function occupied(game) {
     const def = MONSTERS[m.kind];
     if (map.visible[i] || (m.seen && def.neutral && def.stationary)) set.add(i);
   }
+  const s = game.stalker;
+  if (s && s.here && map.visible[s.y * map.w + s.x]) set.add(s.y * map.w + s.x);
   return set;
 }
 
-/** Um passo na direção de `target` (índice da casa), ou null se não houver caminho. */
+/** One step toward `target` (a square's index), or null if there is no way. */
 function stepTo(game, target) {
   const { map, player: p } = game;
   const here = p.y * map.w + p.x;
@@ -54,14 +57,14 @@ function stepTo(game, target) {
 }
 
 /**
- * Próximo passo de uma viagem até (tx, ty).
- * @returns {[number, number] | null} direção, ou null se chegou ou não há caminho
+ * The next step of a journey to (tx, ty).
+ * @returns {[number, number] | null} direction, or null if you have arrived or there is no way
  */
 export function travelStep(game, tx, ty) {
   return stepTo(game, ty * game.map.w + tx);
 }
 
-/** A casa tem algum vizinho que você ainda não viu? */
+/** Does the square have a neighbour you have not seen yet? */
 function isFrontier(map, i) {
   const x = i % map.w;
   const y = (i / map.w) | 0;
@@ -77,7 +80,7 @@ function isFrontier(map, i) {
 }
 
 /**
- * Próximo passo da exploração: vai ao achado ou ao trecho desconhecido mais próximo.
+ * The next step of exploring: go to the nearest find, or the nearest ground not yet seen.
  * @returns {{dir:[number, number]} | {done:true}}
  */
 export function exploreStep(game) {
@@ -96,13 +99,13 @@ export function exploreStep(game) {
     }
   };
 
-  // Achados à vista valem um pequeno desvio.
+  // A find in sight is worth a small detour.
   for (const it of game.items) {
     const i = it.y * map.w + it.x;
     if (!map.explored[i] || field[i] <= 0 || it.skip) continue;
     consider(i, field[i] - 3);
   }
-  // As iscas do peixe-lanterna enganam o piloto tanto quanto enganam você.
+  // The angler's lures fool the autopilot as well as they fool you.
   for (const m of game.monsters) {
     const i = m.y * map.w + m.x;
     if (m.state !== 'mimic' || game.revealed(m) || !map.explored[i]) continue;
@@ -123,10 +126,10 @@ export function exploreStep(game) {
 }
 
 /**
- * O piloto parou sem ter para onde ir. Haveria caminho pisando no que machuca?
- * Com destino (tx, ty): existe caminho conhecido até lá, mas só por anêmona, crosta ou maré.
- * Sem destino: a descida, um achado ou um trecho por ver ficam do outro lado de algo assim.
- * O piloto não atravessa por conta própria; quem joga é que decide.
+ * The autopilot has stopped with nowhere to go. Would there be a way over ground that hurts?
+ * With a destination (tx, ty): a known way there exists, but only across anemone, crust or tide.
+ * Without one: the way on, a find or unseen ground lies on the far side of something like that.
+ * The autopilot does not wade across of its own accord; that is for whoever is playing to decide.
  */
 export function hazardInTheWay(game, tx, ty) {
   const { map, player: p } = game;
@@ -149,7 +152,7 @@ export function hazardInTheWay(game, tx, ty) {
   return false;
 }
 
-/** Marca os equipamentos sob os seus pés como já vistos, para o piloto não voltar a eles. */
+/** Marks the gear under your feet as seen, so the autopilot does not come back for it. */
 export function markSeenHere(game) {
   const { player: p } = game;
   for (const it of game.itemsAt(p.x, p.y)) it.skip = true;

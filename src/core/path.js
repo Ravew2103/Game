@@ -1,20 +1,20 @@
-// Mapas de distância por busca em largura (8 direções, custo uniforme).
-// Regra de movimento: não se passa na diagonal entre dois obstáculos.
+// Distance maps by breadth-first search (8 directions, uniform cost).
+// Movement rule: no slipping diagonally between two obstacles.
 
 const DX = [0, 1, 1, 1, 0, -1, -1, -1];
 const DY = [-1, -1, 0, 1, 1, 1, 0, -1];
-/** Ortogonais primeiro: os caminhos ficam mais naturais. */
+/** Orthogonals first: the paths come out more natural. */
 const ORDER = [0, 2, 4, 6, 1, 3, 5, 7];
 
 /**
- * Distância em passos de cada casa até a origem mais próxima; -1 = inalcançável.
- * As origens entram com distância 0 mesmo que não sejam transitáveis.
- * @param {number[]} sources índices das casas de origem
- * @param {(idx:number) => boolean} pass a casa pode ser atravessada?
- * @param {number} [limit] distância máxima a calcular
- * @param {(idx:number) => boolean} [open] a casa deixa passar na diagonal rente a ela?
- *   Por omissão vale o mesmo que `pass`. Quem evita casas por escolha, e não por serem
- *   parede, diz aqui o que é obstáculo de verdade.
+ * Distance in steps from every square to the nearest source; -1 = unreachable.
+ * Sources get distance 0 even when they cannot be walked on.
+ * @param {number[]} sources indices of the source squares
+ * @param {(idx:number) => boolean} pass can the square be crossed?
+ * @param {number} [limit] farthest distance worth computing
+ * @param {(idx:number) => boolean} [open] does the square let you slip past it diagonally?
+ *   Defaults to `pass`. A walker that avoids squares by choice, not because they are
+ *   walls, says here what really is an obstacle.
  */
 export function distanceField(w, h, sources, pass, limit = 32000, open = pass) {
   const dist = new Int16Array(w * h).fill(-1);
@@ -48,11 +48,11 @@ export function distanceField(w, h, sources, pass, limit = 32000, open = pass) {
 }
 
 /**
- * Melhor passo a partir de (x, y) descendo o mapa de distâncias.
- * Só devolve um passo que realmente aproxima da origem.
+ * Best step from (x, y) going down the distance map.
+ * Only returns a step that really gets closer to the source.
  * @param {(nx:number, ny:number, dx:number, dy:number) => boolean} canStep
- * @param {{float:() => number}} [rng] quando informado, desempata ao acaso
- * @returns {[number, number] | null} direção [dx, dy]
+ * @param {{float:() => number}} [rng] when given, breaks ties at random
+ * @returns {[number, number] | null} direction [dx, dy]
  */
 export function stepDown(dist, w, h, x, y, canStep, rng) {
   const here = dist[y * w + x];
@@ -66,7 +66,7 @@ export function stepDown(dist, w, h, x, y, canStep, rng) {
     if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
     const d = dist[ny * w + nx];
     if (d < 0 || d > bestD) continue;
-    if (d === bestD && best === null) continue; // igual à casa atual: não é avanço
+    if (d === bestD && best === null) continue; // same as the current square: no progress
     if (!canStep(nx, ny, DX[k], DY[k])) continue;
     if (d < bestD) {
       bestD = d;
@@ -80,7 +80,7 @@ export function stepDown(dist, w, h, x, y, canStep, rng) {
   return best;
 }
 
-/** Passo que mais afasta da origem do mapa de distâncias (fugir ou manter distância). */
+/** The step that gets farthest from the source of the distance map (to flee or keep a distance). */
 export function stepUp(dist, w, h, x, y, canStep) {
   let best = null;
   let bestD = dist[y * w + x];

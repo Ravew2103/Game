@@ -1,4 +1,4 @@
-// Tiros, golpes, dano, explosões e barulho.
+// Shots, blows, damage, blasts and noise.
 import { cheb, clamp, euclid, lineThrough, line, sign } from '../core/grid.js';
 import { hasLos } from '../core/fov.js';
 import { T, TILES } from '../data/tiles.js';
@@ -11,16 +11,16 @@ const BARREL_BLAST = { radius: 1, dmg: [8, 12] };
 export const DYNAMITE = { radius: 2, dmg: [10, 16], range: 6 };
 
 // ---------------------------------------------------------------------------
-// Barulho
+// Noise
 
-/** Um estrondo em (x, y): quem dorme ou vaga dentro do raio vem conferir. */
+/** A bang at (x, y): whatever sleeps or wanders inside the radius comes to look. */
 export function makeNoise(game, x, y, radius) {
   if (radius <= 0) return;
   for (const m of game.monsters) {
     if (m.dead) continue;
     const def = MONSTERS[m.kind];
     if (def.neutral) continue;
-    const reach = m.kind === 'coisa' ? radius * 1.6 : radius;
+    const reach = m.kind === 'thing' ? radius * 1.6 : radius;
     if (euclid(m.x, m.y, x, y) > reach) continue;
     if (m.state === 'sleep' || m.state === 'wander') {
       m.state = 'hunt';
@@ -36,9 +36,9 @@ export function makeNoise(game, x, y, radius) {
 }
 
 // ---------------------------------------------------------------------------
-// Dano
+// Damage
 
-/** Tira a criatura do torpor quando algo a atinge. */
+/** Shakes a creature out of its stupor when something hits it. */
 function rouse(game, m) {
   if (['sleep', 'wander', 'wait', 'hidden', 'mimic'].includes(m.state)) {
     if (m.state === 'wait') bossIntro(game, m);
@@ -51,13 +51,13 @@ function rouse(game, m) {
 }
 
 export function bossIntro(game, m) {
-  if (m.kind === 'capitao') game.log(BOSS_LINES.capitaoSee, 'lore');
-  if (m.kind === 'guarda') game.log(BOSS_LINES.guardaSee, 'lore');
+  if (m.kind === 'captain') game.log(BOSS_LINES.captainSee, 'lore');
+  if (m.kind === 'snuffer') game.log(BOSS_LINES.snufferSee, 'lore');
   game.interrupt = true;
 }
 
 /**
- * @param {{by:'shot'|'melee'|'blast'|'self'|'env', foco?:boolean}} source
+ * @param {{by:'shot'|'melee'|'blast'|'self'|'env', focus?:boolean}} source
  */
 export function damageMonster(game, m, dmg, source) {
   if (m.dead) return;
@@ -71,10 +71,10 @@ export function damageMonster(game, m, dmg, source) {
 }
 
 const DEATH_VERB = (def) => {
-  if (def.ghost) return 'se desfaz em salmoura';
-  if (def.flying) return 'despenca';
-  if (def.animal) return 'morre';
-  return 'cai';
+  if (def.ghost) return 'comes apart into brine';
+  if (def.flying) return 'drops out of the air';
+  if (def.animal) return 'dies';
+  return 'goes down';
 };
 
 export function killMonster(game, m, source) {
@@ -84,12 +84,12 @@ export function killMonster(game, m, source) {
   const def = MONSTERS[m.kind];
   const byPlayer = source.by !== 'self' && source.by !== 'env';
 
-  if (m.kind === 'capitao') {
-    game.log(BOSS_LINES.capitaoDeath, 'lore');
-    game.flags.capitaoDead = true;
-  } else if (m.kind === 'guarda') {
-    game.log(BOSS_LINES.guardaDeath, 'lore');
-    game.flags.guardaDead = true;
+  if (m.kind === 'captain') {
+    game.log(BOSS_LINES.captainDeath, 'lore');
+    game.flags.captainDead = true;
+  } else if (m.kind === 'snuffer') {
+    game.log(BOSS_LINES.snufferDeath, 'lore');
+    game.flags.snufferDead = true;
     game.endTide();
   } else if (source.by !== 'self') {
     game.log(`${The(m.kind)} ${DEATH_VERB(def)}.`, byPlayer ? 'good' : 'info');
@@ -98,11 +98,11 @@ export function killMonster(game, m, source) {
   if (byPlayer) {
     game.stats.kills++;
     game.gainXp(def.xp);
-    const earnsFocus = source.foco !== false || (source.by === 'melee' && p.perks.includes('acougueiro'));
-    if (earnsFocus && p.foco < p.focoMax) p.foco++;
+    const earnsFocus = source.focus !== false || (source.by === 'melee' && p.perks.includes('butcher'));
+    if (earnsFocus && p.focus < p.focusMax) p.focus++;
   }
 
-  // Espólio: cai onde a criatura estava, se houver chão.
+  // Spoils: they land where the creature stood, if there is ground there.
   const tile = game.tileAt(m.x, m.y);
   const hasGround = TILES[tile].pass;
   if (def.drop && hasGround) {
@@ -110,22 +110,22 @@ export function killMonster(game, m, source) {
       if (game.rng.chance(chance)) game.items.push({ kind, x: m.x, y: m.y, qty: game.rng.int(min, max) });
     }
   }
-  if (m.kind === 'capitao' && hasGround) {
-    game.items.push({ kind: 'sabre', x: m.x, y: m.y, qty: 1 });
-    game.items.push({ kind: 'sal', x: m.x, y: m.y, qty: 30 });
+  if (m.kind === 'captain' && hasGround) {
+    game.items.push({ kind: 'saber', x: m.x, y: m.y, qty: 1 });
+    game.items.push({ kind: 'salt', x: m.x, y: m.y, qty: 30 });
     const pool = Object.keys(RELICS).filter((id) => !p.relics.includes(id));
     if (pool.length) game.items.push({ kind: 'relic', relic: game.rng.pick(pool), x: m.x, y: m.y, qty: 1 });
   }
 
   if (def.special === 'bomb') {
-    game.log(`${The(m.kind)} estoura!`, 'warn');
+    game.log(`${The(m.kind)} bursts!`, 'warn');
     explode(game, m.x, m.y, 1, def.dmg, { byPlayer, cause: a(m.kind) });
   }
 }
 
 /**
- * Fere quem joga. `msg(dano)` monta a linha do diário já com o dano final.
- * @returns {number} dano aplicado
+ * Hurts you. `msg(damage)` builds the log line with the final damage in it.
+ * @returns {number} damage dealt
  */
 export function damagePlayer(game, dmg, { cause, pierce = false, msg } = {}) {
   if (game.over) return 0;
@@ -137,22 +137,22 @@ export function damagePlayer(game, dmg, { cause, pierce = false, msg } = {}) {
   game.fx.push({ type: 'hurt', x: p.x, y: p.y });
   if (msg) game.log(msg(dealt), 'bad');
   if (p.hp <= 0) {
-    const coin = p.relics.indexOf('moeda');
+    const coin = p.relics.indexOf('coin');
     if (coin >= 0) {
       p.relics.splice(coin, 1);
       p.hp = Math.ceil(p.hpMax / 2);
-      game.log('A moeda do barqueiro esquenta e some do seu bolso. Você levanta: a passagem de volta estava paga.', 'lore');
+      game.log("The ferryman's coin goes hot and is gone from your pocket. You get up: the way back was already paid for.", 'lore');
     } else {
       p.hp = 0;
-      game.over = { type: 'dead', cause: cause || 'o mar seco' };
-      game.log('Sua chama se apaga.', 'bad');
+      game.over = { type: 'dead', cause: cause || 'the dry sea' };
+      game.log('Your flame goes out.', 'bad');
     }
   }
   return dealt;
 }
 
 // ---------------------------------------------------------------------------
-// Explosões (com reação em cadeia entre barris)
+// Blasts (fuel drums set each other off)
 
 export function explode(game, x, y, radius, dmg, opts = {}) {
   game.blasts.push({ x, y, radius, dmg, ...opts });
@@ -171,7 +171,7 @@ function blast(game, b) {
       if (x < 1 || y < 1 || x >= map.w - 1 || y >= map.h - 1) continue;
       const d = euclid(x, y, b.x, b.y);
       if (d > b.radius + 0.5) continue;
-      if (d > 0 && !hasLos(b.x, b.y, x, y, solid)) continue; // paredes protegem
+      if (d > 0 && !hasLos(b.x, b.y, x, y, solid)) continue; // walls shelter what is behind them
       cells.push([x, y, d]);
     }
   }
@@ -184,8 +184,8 @@ function blast(game, b) {
     if (tile === T.BARREL) {
       map.tiles[i] = T.RUBBLE;
       game.terrainChanged();
-      game.blasts.push({ ...BARREL_BLAST, x, y, byPlayer: b.byPlayer, cause: 'um barril de pólvora' });
-    } else if ((tile === T.WALL && d <= 1.5) || tile === T.DOOR || tile === T.DOOR_OPEN) {
+      game.blasts.push({ ...BARREL_BLAST, x, y, byPlayer: b.byPlayer, cause: 'a fuel drum' });
+    } else if ((tile === T.WALL && d <= 1.5) || tile === T.DOOR || tile === T.DOOR_OPEN || tile === T.JUNK) {
       map.tiles[i] = T.RUBBLE;
       game.terrainChanged();
     } else if (tile === T.KELP) {
@@ -193,18 +193,19 @@ function blast(game, b) {
       game.terrainChanged();
     }
     map.ward[i] = 0;
+    map.tracks[i] = 0;
 
     const m = game.monsterAt(x, y);
     if (m && !MONSTERS[m.kind].neutral) {
-      damageMonster(game, m, game.rng.roll(b.dmg), { by: b.byPlayer ? 'blast' : 'env', foco: false });
+      damageMonster(game, m, game.rng.roll(b.dmg), { by: b.byPlayer ? 'blast' : 'env', focus: false });
     }
     if (p.x === x && p.y === y) {
-      if (p.perks.includes('dinamiteiro')) {
-        game.log('A explosão passa por você como vento quente.', 'info');
+      if (p.perks.includes('dynamiter')) {
+        game.log('The blast goes past you like a hot wind.', 'info');
       } else {
         damagePlayer(game, game.rng.roll(b.dmg), {
-          cause: b.cause || 'uma explosão',
-          msg: (n) => `A explosão pega você (${n}).`,
+          cause: b.cause || 'an explosion',
+          msg: (n) => `The blast catches you (${n}).`,
         });
       }
     }
@@ -212,10 +213,10 @@ function blast(game, b) {
 }
 
 // ---------------------------------------------------------------------------
-// Tiros
+// Shots
 
 function spendRound(game, gun) {
-  if (game.player.perks.includes('gatilho_leve') && game.rng.chance(0.2)) return;
+  if (game.player.perks.includes('light_trigger') && game.rng.chance(0.2)) return;
   gun.loaded--;
 }
 
@@ -223,13 +224,13 @@ function countHostilesInView(game) {
   return game.visibleHostiles().length;
 }
 
-/** Chance (em %) de um tiro seu com `gunDef` acertar a criatura. */
+/** The chance (in %) that a shot of yours with `gunDef` hits the creature. */
 export function hitChance(game, m, gunDef, penalty = 0) {
   const p = game.player;
   const def = MONSTERS[m.kind];
   const d = cheb(p.x, p.y, m.x, m.y);
   let chance = gunDef.acc - Math.max(0, d - 2) * gunDef.falloff - def.def - penalty;
-  if (p.perks.includes('mao_firme')) chance += 10;
+  if (p.perks.includes('steady_hand')) chance += 10;
   if (p.drunk > 0) chance -= 12;
   if (gunDef.clumsy && d <= 1) chance -= gunDef.clumsy;
   if (m.state === 'sleep') chance += 20;
@@ -237,7 +238,7 @@ export function hitChance(game, m, gunDef, penalty = 0) {
 }
 
 /**
- * Um projétil contra uma criatura.
+ * One projectile against one creature.
  * @returns {{hit:boolean, crit:boolean}}
  */
 function shootMonster(game, m, gunDef, { aimed = false, penalty = 0, earnFocus = true } = {}) {
@@ -247,26 +248,26 @@ function shootMonster(game, m, gunDef, { aimed = false, penalty = 0, earnFocus =
 
   if (!aimed && !game.rng.chance(chance / 100)) {
     if (m.state === 'mimic') rouse(game, m);
-    game.log(`Você erra ${the(m.kind)}.`, 'info');
+    game.log(`You miss ${the(m.kind)}.`, 'info');
     return { hit: false, crit: false };
   }
 
   let dmg = game.rng.roll(gunDef.dmg);
   const crit = aimed || game.rng.chance(game.critChance() / 100);
   if (crit) dmg *= 2;
-  if (p.perks.includes('misericordia') && m.hp * 2 <= def.hp) dmg = Math.ceil(dmg * 1.5);
-  if (p.perks.includes('duelista') && countHostilesInView(game) === 1) dmg = Math.ceil(dmg * 1.25);
+  if (p.perks.includes('mercy') && m.hp * 2 <= def.hp) dmg = Math.ceil(dmg * 1.5);
+  if (p.perks.includes('duelist') && countHostilesInView(game) === 1) dmg = Math.ceil(dmg * 1.25);
   if (!crit) dmg = Math.max(1, dmg - def.armor);
 
   game.stats.hits++;
-  const how = aimed ? 'Tiro certeiro: você acerta' : crit ? 'Em cheio! Você acerta' : 'Você acerta';
+  const how = aimed ? 'Dead shot: you hit' : crit ? 'Dead centre! You hit' : 'You hit';
   game.log(`${how} ${the(m.kind)} (${dmg}).`, 'good');
-  if (p.perks.includes('sal_na_ferida')) m.bleed = 3;
-  damageMonster(game, m, dmg, { by: 'shot', foco: earnFocus && !aimed });
+  if (p.perks.includes('salt_wound')) m.bleed = 3;
+  damageMonster(game, m, dmg, { by: 'shot', focus: earnFocus && !aimed });
   return { hit: true, crit };
 }
 
-/** Empurra a criatura uma casa para longe de quem atira, se houver espaço. */
+/** Shoves the creature one square away from the shooter, if there is room. */
 function knockback(game, m) {
   const p = game.player;
   const def = MONSTERS[m.kind];
@@ -279,10 +280,10 @@ function knockback(game, m) {
 }
 
 /**
- * A trajetória de um projétil seu até (tx, ty) e além, por até `range` casas.
- * Há duas retas possíveis entre duas casas (a daqui para lá e a de lá para cá);
- * vale a que não esbarra em parede antes do alvo. É a mesma regra da visão das
- * criaturas: se uma delas pode atirar em você, você pode atirar nela.
+ * The path of a projectile of yours to (tx, ty) and beyond, for up to `range` squares.
+ * There are two possible straight lines between two squares (from here to there, and from
+ * there to here); the one that does not run into a wall before the target is used. It is the
+ * same rule as the creatures' sight: if one of them can shoot at you, you can shoot at it.
  */
 export function shotPath(game, tx, ty, range) {
   const p = game.player;
@@ -296,7 +297,7 @@ export function shotPath(game, tx, ty, range) {
   };
   if (reaches(direct)) return direct;
   const back = line(tx, ty, p.x, p.y);
-  back.pop(); // a sua própria casa
+  back.pop(); // your own square
   back.reverse();
   back.push([tx, ty]);
   if (back.length > range || !reaches(back)) return direct;
@@ -305,8 +306,8 @@ export function shotPath(game, tx, ty, range) {
 }
 
 /**
- * Resolve o disparo da arma `gunDef` na direção de (tx, ty).
- * Não gasta munição nem turno: quem chama cuida disso.
+ * Works out a shot of the gun `gunDef` toward (tx, ty).
+ * It spends neither rounds nor the turn: the caller sees to that.
  */
 export function resolveShot(game, gunDef, tx, ty, opts = {}) {
   const p = game.player;
@@ -322,10 +323,10 @@ export function resolveShot(game, gunDef, tx, ty, opts = {}) {
     if (tile === T.BARREL) {
       end = [x, y];
       game.fx.push({ type: 'shot', from: [p.x, p.y], to: end });
-      game.log('A bala fura o barril.', 'warn');
+      game.log('The bullet punches through the drum.', 'warn');
       map.tiles[y * map.w + x] = T.RUBBLE;
       game.terrainChanged();
-      explode(game, x, y, BARREL_BLAST.radius, BARREL_BLAST.dmg, { byPlayer: true, cause: 'um barril de pólvora' });
+      explode(game, x, y, BARREL_BLAST.radius, BARREL_BLAST.dmg, { byPlayer: true, cause: 'a fuel drum' });
       return;
     }
     if (TILES[tile].solid) break;
@@ -333,7 +334,7 @@ export function resolveShot(game, gunDef, tx, ty, opts = {}) {
     const m = game.monsterAt(x, y);
     if (!m || !game.hittable(m)) continue;
     if (MONSTERS[m.kind].neutral) {
-      game.log('O Mascate desvia e olha feio para você.', 'warn');
+      game.log('The Peddler steps aside and gives you a hard look.', 'warn');
       break;
     }
 
@@ -358,7 +359,7 @@ export function resolveShot(game, gunDef, tx, ty, opts = {}) {
     const result = shootMonster(game, m, gunDef, { aimed, penalty: opts.penalty, earnFocus: opts.earnFocus });
     aimed = false;
     if (gunDef.pierce) continue;
-    if (result.crit && !pierced && p.perks.includes('trespassar')) {
+    if (result.crit && !pierced && p.perks.includes('through_shot')) {
       pierced = true;
       continue;
     }
@@ -367,7 +368,7 @@ export function resolveShot(game, gunDef, tx, ty, opts = {}) {
   game.fx.push({ type: 'shot', from: [p.x, p.y], to: end });
 }
 
-/** Atira com a arma em punho em (tx, ty). Devolve true se gastou o turno. */
+/** Fires the gun in hand at (tx, ty). Returns true if it used up the turn. */
 export function playerFire(game, tx, ty) {
   const p = game.player;
   if (p.hand < 0) p.hand = p.guns[0] ? 0 : 1;
@@ -375,15 +376,15 @@ export function playerFire(game, tx, ty) {
   const def = ITEMS[gun.kind];
   if (tx === p.x && ty === p.y) return false;
   if (gun.loaded <= 0) {
-    game.log(p.chumbo > 0 ? 'Clique. A arma está vazia: recarregue.' : 'Clique. A arma está vazia, e o chumbo acabou.', 'warn');
+    game.log(p.lead > 0 ? 'Click. The gun is empty: reload.' : 'Click. The gun is empty, and you are out of lead.', 'warn');
     return false;
   }
   if (cheb(p.x, p.y, tx, ty) > def.range) {
-    game.log(`Longe demais: ${def.short.toLowerCase()} alcança ${def.range} casas.`, 'warn');
+    game.log(`Too far: the ${def.short.toLowerCase()} reaches ${def.range} squares.`, 'warn');
     return false;
   }
-  const aimed = p.aim && p.foco >= 1;
-  if (aimed) p.foco--;
+  const aimed = p.aim && p.focus >= 1;
+  if (aimed) p.focus--;
   p.aim = false;
   spendRound(game, gun);
   game.stats.shots++;
@@ -393,31 +394,31 @@ export function playerFire(game, tx, ty) {
   return true;
 }
 
-/** Leque: descarrega o tambor nos inimigos mais próximos. */
+/** Fan: empties the cylinder into the nearest enemies. */
 export function playerFan(game) {
   const p = game.player;
   if (p.hand < 0) p.hand = p.guns[0] ? 0 : 1;
   const gun = p.guns[p.hand];
   const def = ITEMS[gun.kind];
   if (!def.fan) {
-    game.log('Só dá para fazer o leque com o revólver.', 'warn');
+    game.log('Only the revolver can be fanned.', 'warn');
     return false;
   }
-  if (p.foco < 2) {
-    game.log('O leque pede 2 de foco.', 'warn');
+  if (p.focus < 2) {
+    game.log('A fan takes 2 focus.', 'warn');
     return false;
   }
   if (gun.loaded < 2) {
-    game.log('O leque pede pelo menos duas balas no tambor.', 'warn');
+    game.log('A fan takes at least two rounds in the cylinder.', 'warn');
     return false;
   }
   if (!game.autoTarget()) {
-    game.log('Nenhum alvo na linha de tiro.', 'warn');
+    game.log('No target in the line of fire.', 'warn');
     return false;
   }
-  p.foco -= 2;
+  p.focus -= 2;
   p.aim = false;
-  game.log('Você bate o cão com a palma da mão.', 'info');
+  game.log('You slap the hammer with the flat of your hand.', 'info');
   game.fx.push({ type: 'muzzle', x: p.x, y: p.y });
   while (gun.loaded > 0 && !game.over) {
     const target = game.autoTarget();
@@ -431,7 +432,7 @@ export function playerFan(game) {
 }
 
 // ---------------------------------------------------------------------------
-// Lâmina
+// The blade
 
 export function playerMelee(game, m) {
   const p = game.player;
@@ -440,7 +441,7 @@ export function playerMelee(game, m) {
   const unaware = m.state === 'sleep';
   const chance = clamp(90 - def.def - (p.drunk > 0 ? 12 : 0), 5, 97);
   if (!unaware && !game.rng.chance(chance / 100)) {
-    game.log(`Você erra ${the(m.kind)}.`, 'info');
+    game.log(`You miss ${the(m.kind)}.`, 'info');
     rouse(game, m);
     return;
   }
@@ -449,24 +450,24 @@ export function playerMelee(game, m) {
   if (unaware) dmg *= 3;
   else if (crit) dmg *= 2;
   else dmg = Math.max(1, dmg - def.armor);
-  if (p.perks.includes('duelista') && countHostilesInView(game) === 1) dmg = Math.ceil(dmg * 1.25);
+  if (p.perks.includes('duelist') && countHostilesInView(game) === 1) dmg = Math.ceil(dmg * 1.25);
 
-  const how = unaware ? 'Golpe furtivo! Você crava a lâmina em' : crit ? 'Golpe crítico! Você corta' : 'Você corta';
+  const how = unaware ? 'A blow from the dark! You drive the blade into' : crit ? 'A critical blow! You cut' : 'You cut';
   game.log(`${how} ${the(m.kind)} (${dmg}).`, 'good');
   if (def.spines) {
     damagePlayer(game, def.spines, {
       cause: a(m.kind),
       pierce: true,
-      msg: (n) => `Os espinhos furam a sua mão (${n}).`,
+      msg: (n) => `The spines go through your hand (${n}).`,
     });
   }
-  damageMonster(game, m, dmg, { by: 'melee', foco: true });
+  damageMonster(game, m, dmg, { by: 'melee', focus: true });
 }
 
 // ---------------------------------------------------------------------------
-// Dinamite
+// Dynamite
 
-/** Onde a dinamite cai quando arremessada na direção de (tx, ty). */
+/** Where the dynamite lands when thrown toward (tx, ty). */
 export function throwLanding(game, tx, ty) {
   const p = game.player;
   let land = [p.x, p.y];
@@ -483,21 +484,21 @@ export function throwLanding(game, tx, ty) {
 export function throwDynamite(game, tx, ty) {
   const p = game.player;
   const [x, y] = throwLanding(game, tx, ty);
-  if (x === p.x && y === p.y && !p.perks.includes('dinamiteiro')) {
-    game.log('Sem espaço para arremessar: a dinamite cairia no seu pé.', 'warn');
+  if (x === p.x && y === p.y && !p.perks.includes('dynamiter')) {
+    game.log('No room to throw: the dynamite would land at your feet.', 'warn');
     return false;
   }
-  p.belt.dinamite--;
-  game.log('Você acende o pavio e arremessa.', 'info');
-  game.fx.push({ type: 'shot', from: [p.x, p.y], to: [x, y], glyph: '/' });
+  p.belt.dynamite--;
+  game.log('You light the fuse and throw.', 'info');
+  game.fx.push({ type: 'shot', from: [p.x, p.y], to: [x, y], thrown: true });
   if (game.tileAt(x, y) === T.BARREL) {
     game.map.tiles[y * game.map.w + x] = T.RUBBLE;
     game.terrainChanged();
-    game.blasts.push({ ...BARREL_BLAST, x, y, byPlayer: true, cause: 'um barril de pólvora' });
+    game.blasts.push({ ...BARREL_BLAST, x, y, byPlayer: true, cause: 'a fuel drum' });
   }
   explode(game, x, y, DYNAMITE.radius, DYNAMITE.dmg, {
     byPlayer: true,
-    cause: 'a própria dinamite',
+    cause: 'your own dynamite',
   });
   return true;
 }

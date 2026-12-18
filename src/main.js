@@ -1,22 +1,24 @@
-// Liga tudo: telas, teclado, mouse, toque, piloto automático e gravação.
-import { Game } from './game/game.js';
+// Ties everything together: screens, keyboard, mouse, touch, the autopilot and saving.
+import { Game, SAVE_VERSION } from './game/game.js';
 import { randomSeed } from './core/rng.js';
 import { hasLos } from './core/fov.js';
 import { cheb, clamp, euclid, sign } from './core/grid.js';
 import { T, TILES } from './data/tiles.js';
-import { ITEMS, EQUIPMENT } from './data/items.js';
+import { ITEMS, EQUIPMENT, BELT } from './data/items.js';
 import { MONSTERS } from './data/monsters.js';
-import { BIOMES, DEPTHS } from './data/biomes.js';
+import { BIOMES, STRETCHES, LAST_STRETCH, milesText } from './data/biomes.js';
 import { DYNAMITE, throwLanding, hitChance } from './game/combat.js';
 import { travelStep, exploreStep, hazardInTheWay, markSeenHere } from './game/auto.js';
+import { stalkerView } from './game/stalker.js';
 import { Renderer } from './ui/renderer.js';
+import { Horizon } from './ui/horizon.js';
 import { Hud } from './ui/hud.js';
 import { TitleArt } from './ui/title.js';
 import * as screens from './ui/screens.js';
 import * as store from './ui/storage.js';
 import { h, $, cap } from './ui/dom.js';
 
-/** Intervalo entre os passos do piloto automático, em ms. */
+/** Time between the autopilot's steps, in ms. */
 const AUTO_DELAY = 26;
 const SAVE_DELAY = 500;
 const LONG_PRESS = 450;
@@ -32,40 +34,42 @@ const NUMPAD = {
   Numpad8: [0, -1], Numpad2: [0, 1], Numpad4: [-1, 0], Numpad6: [1, 0],
   Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1],
 };
-const BELT_KEYS = { Digit1: 'emplastro', Digit2: 'rum', Digit3: 'dinamite', Digit4: 'sinalizador', Digit5: 'oleo' };
+/** The number keys use the belt, in the order the panel lists it. */
+const BELT_KEYS = Object.fromEntries(BELT.map((kind, k) => [`Digit${k + 1}`, kind]));
 
-/** Botões de ação. `only` restringe a um tipo de tela ('desk' ou 'touch'); `tip` é a dica ao passar o mouse. */
+/** The action buttons. `only` keeps one to a kind of screen ('desk' or 'touch'); `tip` is the hint on hover. */
 const ACTIONS = [
-  { cmd: 'fire', key: 'f', label: 'Atirar', tip: 'Mira na criatura mais próxima; de novo, atira.' },
-  { cmd: 'reload', key: 'r', label: 'Recarregar', short: 'Recarga', tip: 'Põe balas no tambor. Leva um turno ou mais.' },
-  { cmd: 'swap', key: 'x', label: 'Trocar arma', short: 'Trocar', tip: 'Alterna entre as armas de fogo e a lâmina.' },
-  { cmd: 'aim', key: 't', label: 'Certeiro', tip: 'Tiro certeiro: o próximo tiro não erra e fere mais. Custa 1 de foco.' },
-  { cmd: 'fan', key: 'v', label: 'Leque', tip: 'Descarrega o revólver em quem estiver à vista. Custa 2 de foco.' },
-  { cmd: 'salt', key: 'p', label: 'Riscar sal', short: 'Sal', tip: 'Risca um círculo de sal à sua volta: os mortos não cruzam.' },
-  { cmd: 'explore', key: 'Tab', label: 'Explorar', tip: 'Anda sozinho pelo que falta ver; depois, leva à descida.' },
-  { cmd: 'wait', key: '.', label: 'Esperar', tip: 'Passa um turno parado.' },
-  { cmd: 'belt', label: 'Cinto', only: 'touch' },
-  { cmd: 'more', label: 'Mais', only: 'touch' },
-  { cmd: 'context', key: '↵', label: 'Descer', only: 'desk', tip: 'Sobre a descida, desce. Sobre um equipamento, pega. Senão, vai até a descida já vista.' },
-  { cmd: 'lamp', key: 'o', label: 'Lampião', only: 'desk', tip: 'Abafa ou acende a chama. No escuro você é menos visto, e vê menos.' },
-  { cmd: 'look', key: ';', label: 'Olhar', only: 'desk', tip: 'Move um cursor e descreve cada casa.' },
-  { cmd: 'roll', key: 'Shift', label: 'Rolar', only: 'desk', tip: 'Shift + direção: duas casas de uma vez. Custa 1 de foco.' },
-  { cmd: 'sheet', key: 'i', label: 'Ficha', only: 'desk', third: true },
-  { cmd: 'diary', key: 'm', label: 'Diário', only: 'desk', third: true },
-  { cmd: 'help', key: '?', label: 'Ajuda', only: 'desk', third: true },
+  { cmd: 'fire', key: 'f', label: 'Fire', tip: 'Aims at the nearest creature; again, fires.' },
+  { cmd: 'reload', key: 'r', label: 'Reload', tip: 'Loads the cylinder. Takes a turn or more.' },
+  { cmd: 'swap', key: 'x', label: 'Swap weapon', short: 'Swap', tip: 'Switches between your firearms and the blade.' },
+  { cmd: 'aim', key: 't', label: 'Dead shot', short: 'Dead shot', tip: 'Your next shot cannot miss and hurts more. Costs 1 focus.' },
+  { cmd: 'fan', key: 'v', label: 'Fan', tip: 'Empties the revolver into whoever is in sight. Costs 2 focus.' },
+  { cmd: 'salt', key: 'p', label: 'Pour salt', short: 'Salt', tip: 'Pours a circle of salt around you: the dead will not cross it. Neither will he.' },
+  { cmd: 'explore', key: 'Tab', label: 'Explore', tip: 'Walks by itself over what is left to see; after that, to the way on.' },
+  { cmd: 'wait', key: '.', label: 'Wait', tip: 'Lets a turn go by.' },
+  { cmd: 'belt', label: 'Belt', only: 'touch' },
+  { cmd: 'more', label: 'More', only: 'touch' },
+  { cmd: 'context', key: '↵', label: 'Press on', only: 'desk', tip: 'At the way on, presses on. Over gear, picks it up. Otherwise, walks to the way on if you have seen it.' },
+  { cmd: 'lamp', key: 'o', label: 'Lamp', only: 'desk', tip: 'Hoods or unhoods the flame. In the dark you are seen less, and see less.' },
+  { cmd: 'look', key: ';', label: 'Look', only: 'desk', tip: 'Moves a cursor and says what is on each square.' },
+  { cmd: 'roll', key: 'Shift', label: 'Roll', only: 'desk', tip: 'Shift + direction: two squares at once. Costs 1 focus.' },
+  { cmd: 'sheet', key: 'i', label: 'Gear', only: 'desk', third: true },
+  { cmd: 'journal', key: 'm', label: 'Journal', only: 'desk', third: true },
+  { cmd: 'help', key: '?', label: 'Help', only: 'desk', third: true },
 ];
 
 const ui = {
   screen: 'title',
   game: null,
-  /** 'play' | 'target' (mirando tiro ou arremesso) | 'look' | 'roll' */
+  /** 'play' | 'target' (aiming a shot or a throw) | 'look' | 'roll' */
   mode: 'play',
   target: null,
   auto: null,
   autoTimer: 0,
   pendingModal: null,
   overShown: false,
-  depthShown: 0,
+  stretchShown: 0,
+  seedHash: 0,
   holdRepeat: false,
   press: null,
   pressTimer: 0,
@@ -74,6 +78,7 @@ const ui = {
 };
 
 let renderer;
+let horizon;
 let hud;
 let titleArt;
 const actionButtons = new Map();
@@ -81,7 +86,7 @@ const coarse = matchMedia('(pointer: coarse)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------------------------------------------------------------------------
-// Telas
+// Screens
 
 function show(screen) {
   ui.screen = screen;
@@ -103,39 +108,46 @@ function menuButton({ label, note, primary, run }) {
   );
 }
 
-function renderTitleMenu() {
+/** The crossing kept in this browser, if this version of the game can carry it on. */
+function savedCrossing() {
   const save = store.loadSave();
-  const where = save && DEPTHS[save.depth] ? DEPTHS[save.depth] : null;
+  const usable = !!save && save.v === SAVE_VERSION && !!STRETCHES[save.stretch] && !!save.player;
+  return { save, usable };
+}
+
+function renderTitleMenu() {
+  const { save, usable } = savedCrossing();
   const items = [];
-  if (where && save.player) {
+  if (usable) {
     items.push(menuButton({
-      label: 'Continuar a descida',
-      note: `${save.player.name}: ${BIOMES[where.biome].name}, ${where.fathoms} braças`,
+      label: 'Continue the crossing',
+      note: `${save.player.name}: ${BIOMES[STRETCHES[save.stretch].biome].name}, stretch ${save.stretch} of ${LAST_STRETCH}`,
       primary: true,
       run: continueGame,
     }));
   }
-  items.push(menuButton({ label: 'Nova descida', primary: !where, run: () => askNewGame($('seed').value) }));
-  items.push(menuButton({ label: 'Como jogar', run: () => screens.showHelp() }));
-  items.push(menuButton({ label: 'Registros', run: () => screens.showRecords(store.loadRecords()) }));
+  items.push(menuButton({ label: 'New crossing', primary: !usable, run: () => askNewGame($('seed').value) }));
+  items.push(menuButton({ label: 'How to play', run: () => screens.showHelp() }));
+  items.push(menuButton({ label: 'Records', run: () => screens.showRecords(store.loadRecords()) }));
   $('title-menu').replaceChildren(...items);
 
   const best = store.loadRecords()[0];
-  $('title-last').textContent = best
-    ? `Melhor marca neste navegador: ${best.score} pontos, com ${best.name}.`
-    : 'Teclado, mouse ou toque. O mapa muda a cada descida, e a morte é definitiva.';
+  let note = 'Keyboard, mouse or touch. The map changes with every crossing, and death is final.';
+  if (save && !usable) note = 'A crossing saved by an earlier version of the game is still kept here, but this version cannot continue it. Starting a new crossing replaces it.';
+  else if (best) note = `Best in this browser: ${best.score} points, by ${best.name}.`;
+  $('title-last').textContent = note;
 }
 
-/** Começar de novo apaga a descida em curso: confirma antes. */
+/** Starting again erases the crossing under way: ask first. */
 function askNewGame(seedText) {
-  if (!store.loadSave()) {
+  if (!savedCrossing().usable) {
     newGame(seedText);
     return;
   }
   screens.showConfirm({
-    title: 'Começar outra descida?',
-    text: 'Há uma descida em curso. Começar outra apaga a anterior.',
-    yes: 'Começar outra',
+    title: 'Start another crossing?',
+    text: 'There is a crossing under way. Starting another erases it.',
+    yes: 'Start another',
     onYes: () => newGame(seedText),
   });
 }
@@ -152,8 +164,15 @@ function continueGame() {
   } catch {
     store.clearSave();
     renderTitleMenu();
-    $('title-last').textContent = 'A descida guardada não pôde ser lida e foi descartada.';
+    $('title-last').textContent = 'The saved crossing could not be read and has been set aside.';
   }
+}
+
+/** A number from the seed's text: it decides what lies along the horizon. */
+function hashText(text) {
+  let n = 2166136261;
+  for (let k = 0; k < text.length; k++) n = Math.imul(n ^ text.charCodeAt(k), 16777619);
+  return n >>> 0;
 }
 
 function startGame(game) {
@@ -164,7 +183,8 @@ function startGame(game) {
   ui.target = null;
   ui.pendingModal = null;
   ui.overShown = false;
-  ui.depthShown = 0;
+  ui.stretchShown = 0;
+  ui.seedHash = hashText(String(game.seed)) % 100000;
   hud.lastMessage = null;
   renderer.overlay = {};
   renderer.setGame(game);
@@ -187,19 +207,19 @@ function focusMap() {
 }
 
 // ---------------------------------------------------------------------------
-// Depois de cada ação
+// After every action
 
 function pulse(cls, ms) {
   const stage = $('stage');
   stage.classList.remove(cls);
-  void stage.offsetWidth; // reinicia a animação
+  void stage.offsetWidth; // restarts the animation
   stage.classList.add(cls);
   setTimeout(() => stage.classList.remove(cls), ms);
 }
 
-function showBanner(place, depth) {
+function showBanner(place, far) {
   const el = $('banner');
-  el.replaceChildren(h('em', { text: place }), h('small', { text: depth }));
+  el.replaceChildren(h('em', { text: place }), h('small', { text: far }));
   el.classList.remove('show');
   void el.offsetWidth;
   el.classList.add('show');
@@ -211,7 +231,7 @@ function hint(text) {
   el.hidden = !text;
 }
 
-/** Escreve no diário uma observação da interface (sem repetir a última linha). */
+/** Writes a remark from the interface into the log (without repeating the last line). */
 function say(text, cls = 'info') {
   const { messages } = ui.game;
   const last = messages[messages.length - 1];
@@ -226,16 +246,18 @@ function afterAction() {
     const events = game.fx.splice(0);
     renderer.play(events);
     if (events.some((e) => e.type === 'hurt')) pulse('hurt', 320);
-    if (events.some((e) => e.type === 'descend')) pulse('dive', 600);
+    if (events.some((e) => e.type === 'advance')) pulse('advance', 600);
+    if (events.some((e) => e.type === 'snuff')) pulse('snuffed', 900);
   }
-  if (game.depth !== ui.depthShown) {
-    ui.depthShown = game.depth;
-    showBanner(game.biome.name, `${game.fathoms} braças`);
+  if (game.stretch !== ui.stretchShown) {
+    ui.stretchShown = game.stretch;
+    showBanner(game.biome.name, game.stretch >= LAST_STRETCH ? 'the end of the road' : milesText(game.miles));
   }
   markSeenHere(game);
   if (ui.mode === 'target') refreshTarget();
   else if (ui.mode === 'look') refreshLook();
   hud.update(game);
+  updateHorizon();
   updateActions();
   renderer.dirty = true;
   syncPending();
@@ -243,7 +265,22 @@ function afterAction() {
   saveSoon();
 }
 
-/** Executa uma ação de quem joga e atualiza a tela. */
+/** The strip above the map: how far the Low Light is, and where he is. */
+function updateHorizon() {
+  const { game } = ui;
+  horizon.set({
+    biome: game.biomeId,
+    stretch: game.stretch,
+    miles: game.miles,
+    seed: ui.seedHash,
+    scroll: Math.round((game.stretch - 1 + game.progress) * 60),
+    lamp: game.lampLit(),
+    snuffer: stalkerView(game),
+    colors: game.biome.colors,
+  });
+}
+
+/** Carries out something the player did, and brings the screen up to date. */
 function act(fn) {
   const { game } = ui;
   if (!game || game.over) return false;
@@ -255,7 +292,7 @@ function act(fn) {
   return result;
 }
 
-/** Abre a janela do que o jogo está esperando: perícia, garrafa, loja, final. */
+/** Opens the window for whatever the game is waiting on: a skill, a call, the Peddler, the ending. */
 function syncPending() {
   const { game } = ui;
   if (ui.pendingModal || !game.pending.length || game.over) return;
@@ -272,8 +309,8 @@ function syncPending() {
       game.choosePerk(k);
       done();
     });
-  } else if (head.type === 'bottle') {
-    ui.pendingModal = screens.showBottle(head.n, () => {
+  } else if (head.type === 'call') {
+    ui.pendingModal = screens.showCall(head.n, () => {
       game.dismiss();
       done();
     });
@@ -328,7 +365,7 @@ function saveSoon() {
 }
 
 // ---------------------------------------------------------------------------
-// Piloto automático
+// The autopilot
 
 function cancelAuto() {
   clearTimeout(ui.autoTimer);
@@ -376,12 +413,12 @@ function tickAuto() {
   if (!moved || arrived || game.interrupt || game.over || game.pending.length || awake(game).length) return stop();
   if (auto.type === 'explore') {
     if (game.visibleHostiles().length) return stop();
-    // Vaivém entre duas casas: o piloto desiste em vez de andar em círculos.
+    // Back and forth between two squares: the autopilot gives up rather than walk in circles.
     const trail = auto.trail || (auto.trail = []);
     trail.push(p.y * game.map.w + p.x);
     if (trail.length > 5) trail.shift();
     if (trail.length === 5 && trail[0] === trail[2] && trail[2] === trail[4] && trail[1] === trail[3]) {
-      say('O piloto automático ficou em dúvida entre dois caminhos. Siga à mão por aqui.', 'warn');
+      say('The autopilot cannot choose between two paths. Walk this part by hand.', 'warn');
       return stop();
     }
   }
@@ -393,17 +430,17 @@ function exitKnown(game) {
   return game.exit && game.map.explored[game.exit[1] * game.map.w + game.exit[0]] === 1;
 }
 
-const WADE = 'O piloto automático não pisa ali: atravesse à mão.';
+const WADE = 'The autopilot will not step there: cross it by hand.';
 
-/** O que o diário diz quando a exploração automática não tem mais para onde ir. */
+/** What the log says when the autopilot has nowhere left to explore. */
 const EXPLORED = {
-  here: ['Tudo explorado, e a descida é aqui: Enter desce.'],
-  exit: ['Tudo explorado por aqui. Explorar de novo leva até a descida.'],
-  hazard: [`Daqui, o que falta fica além de um trecho que machuca. ${WADE}`, 'warn'],
-  nothing: ['Nada mais a explorar por aqui.'],
+  here: ['All explored, and the way on is right here: Enter presses on.'],
+  exit: ['All explored here. Explore again to walk to the way on.'],
+  hazard: [`What is left to see lies beyond ground that hurts. ${WADE}`, 'warn'],
+  nothing: ['Nothing more to explore here.'],
 };
 
-/** Sem mais nada a explorar: a descida é aqui, há caminho até ela, o que machuca fecha a passagem, ou acabou. */
+/** Nothing left to explore: the way on is here, there is a path to it, ground that hurts bars the way, or that is all. */
 function whatIsLeft(game) {
   const p = game.player;
   if (exitKnown(game)) {
@@ -422,7 +459,7 @@ function explore() {
   }
   if (ui.mode !== 'play') setMode('play');
   if (game.visibleHostiles().length) {
-    say('Há criaturas à vista: nada de explorar no automático.', 'warn');
+    say('Creatures in sight: no exploring on autopilot.', 'warn');
     return;
   }
   if (!exploreStep(game).done) {
@@ -434,7 +471,7 @@ function explore() {
     say(...EXPLORED[left]);
     return;
   }
-  say('Nada mais a explorar: a caminho da descida.');
+  say('Nothing more to explore: heading for the way on.');
   startAuto({ type: 'travel', x: game.exit[0], y: game.exit[1] });
 }
 
@@ -442,16 +479,16 @@ function travelTo(x, y) {
   const { game } = ui;
   const dir = travelStep(game, x, y);
   if (!dir) {
-    say(hazardInTheWay(game, x, y) ? `O caminho até lá passa por onde machuca. ${WADE}` : 'Não há caminho conhecido até lá.', 'warn');
+    say(hazardInTheWay(game, x, y) ? `The way there crosses ground that hurts. ${WADE}` : 'No known way there.', 'warn');
     return;
   }
-  // Com inimigo acordado à vista, um passo por vez.
+  // With an enemy awake and in sight, one step at a time.
   if (awake(game).length) act(() => game.move(dir[0], dir[1]));
   else startAuto({ type: 'travel', x, y });
 }
 
 // ---------------------------------------------------------------------------
-// Mira, olhar, rolar
+// Aiming, looking, rolling
 
 function setMode(mode) {
   const { game } = ui;
@@ -466,7 +503,7 @@ function setMode(mode) {
     refreshLook();
   } else if (mode === 'roll') {
     renderer.overlay = {};
-    hint(coarse.matches ? 'Rolar: toque para que lado.' : 'Rolar: escolha a direção. Esc desiste.');
+    hint(coarse.matches ? 'Roll: tap which way.' : 'Roll: choose a direction. Esc cancels.');
   }
   updateActions();
   renderer.dirty = true;
@@ -479,7 +516,7 @@ function enterTarget(kind) {
   let spot = [p.x, p.y];
   if (kind === 'fire') {
     if (game.activeGun().loaded <= 0) {
-      // Deixa o jogo dizer o "clique" da arma vazia.
+      // Let the game say the "click" of an empty gun.
       act(() => game.fireAt(p.x + 1, p.y));
       return;
     }
@@ -495,7 +532,7 @@ function enterTarget(kind) {
   updateActions();
 }
 
-/** As casas que a dinamite atinge ao cair em (x, y). */
+/** The squares the dynamite reaches when it lands on (x, y). */
 function blastArea(game, x, y) {
   const { map } = game;
   const solid = (cx, cy) => TILES[map.tiles[cy * map.w + cx]].solid;
@@ -525,21 +562,21 @@ function refreshTarget() {
     overlay.pathOk = lof.clear;
     const m = game.monsterAt(target.x, target.y);
     const seen = m && game.revealed(m) && game.isVisible(m.x, m.y) && !MONSTERS[m.kind].neutral;
-    if (target.x === p.x && target.y === p.y) text = 'Escolha o alvo';
-    else if (!lof.clear) text = { range: 'Fora de alcance', wall: 'Sem linha de tiro', monster: 'Há outra criatura na frente', barrel: 'Há um barril na frente' }[lof.reason];
-    else if (seen) text = `${cap(MONSTERS[m.kind].name)}: ${p.aim && p.foco >= 1 ? 'tiro certeiro, não erra' : `${hitChance(game, m, def)}% de acerto`}`;
-    else if (game.tileAt(target.x, target.y) === T.BARREL) text = 'Barril de pólvora';
-    else text = 'Nada ali';
+    if (target.x === p.x && target.y === p.y) text = 'Choose a target';
+    else if (!lof.clear) text = { range: 'Out of range', wall: 'No line of fire', monster: 'Another creature is in the way', barrel: 'A fuel drum is in the way' }[lof.reason];
+    else if (seen) text = `${cap(MONSTERS[m.kind].name)}: ${p.aim && p.focus >= 1 ? 'dead shot, cannot miss' : `${hitChance(game, m, def)}% to hit`}`;
+    else if (game.tileAt(target.x, target.y) === T.BARREL) text = 'Fuel drum';
+    else text = 'Nothing there';
     hud.setLook(game.describe(target.x, target.y));
   } else {
     const [lx, ly] = throwLanding(game, target.x, target.y);
     overlay.cursor = [lx, ly];
     overlay.pathOk = !(lx === p.x && ly === p.y);
     overlay.area = overlay.pathOk ? blastArea(game, lx, ly) : null;
-    text = overlay.pathOk ? 'Dinamite: tudo no laranja vai pelos ares' : 'Escolha onde arremessar';
+    text = overlay.pathOk ? 'Dynamite: everything in orange goes up' : 'Choose where to throw';
   }
   renderer.overlay = overlay;
-  hint(`${text}. ${coarse.matches ? 'Toque de novo para confirmar.' : 'Enter confirma, Tab troca de alvo, Esc desiste.'}`);
+  hint(`${text}. ${coarse.matches ? 'Tap again to confirm.' : 'Enter confirms, Tab changes target, Esc cancels.'}`);
   renderer.dirty = true;
 }
 
@@ -547,7 +584,7 @@ function refreshLook() {
   const { game, target } = ui;
   renderer.overlay = { cursor: [target.x, target.y] };
   hud.setLook(game.describe(target.x, target.y));
-  hint(coarse.matches ? 'Olhar: toque numa casa.' : 'Olhar: mova o cursor. Esc sai.');
+  hint(coarse.matches ? 'Look: tap a square.' : 'Look: move the cursor. Esc leaves.');
   renderer.dirty = true;
 }
 
@@ -579,7 +616,7 @@ function confirmTarget() {
     if (x === game.player.x && y === game.player.y) return;
     act(() => game.fireAt(x, y));
   } else {
-    act(() => game.useItem('dinamite', x, y));
+    act(() => game.useItem('dynamite', x, y));
   }
 }
 
@@ -589,31 +626,31 @@ function shootAt(x, y) {
   const def = ITEMS[gun.kind];
   if (gun.loaded > 0) {
     const lof = game.lineOfFire(x, y, def.range);
-    if (!lof.clear && lof.reason === 'wall') return say('Sem linha de tiro.', 'warn');
-    if (!lof.clear && lof.reason === 'range') return say(`Longe demais: ${def.short.toLowerCase()} alcança ${def.range} casas.`, 'warn');
+    if (!lof.clear && lof.reason === 'wall') return say('No line of fire.', 'warn');
+    if (!lof.clear && lof.reason === 'range') return say(`Too far: the ${def.short.toLowerCase()} reaches ${def.range} squares.`, 'warn');
   }
   return act(() => game.fireAt(x, y));
 }
 
 // ---------------------------------------------------------------------------
-// Comandos
+// Commands
 
 function useBelt(kind) {
   const { game } = ui;
-  if (kind === 'dinamite' && game.player.belt.dinamite > 0) {
+  if (kind === 'dynamite' && game.player.belt.dynamite > 0) {
     enterTarget('throw');
     return;
   }
   act(() => game.useItem(kind) === true);
 }
 
-/** Enter, ou tocar em si: desce, pega, ou vai até a descida conhecida. */
+/** Enter, or a tap on yourself: press on, pick up, or walk to the way on if you know it. */
 function contextAction({ travel = true } = {}) {
   const { game } = ui;
   const p = game.player;
   if (game.tileAt(p.x, p.y) === T.STAIRS) {
     cancelAuto();
-    game.descend();
+    game.pressOn();
     afterAction();
     return;
   }
@@ -626,7 +663,7 @@ function contextAction({ travel = true } = {}) {
     return;
   }
   if (exitKnown(game)) travelTo(game.exit[0], game.exit[1]);
-  else say('Ainda não se sabe onde fica a descida. Tab explora.', 'warn');
+  else say('You have not found the way on yet. Tab explores.', 'warn');
 }
 
 function setZoom(zoom) {
@@ -635,18 +672,18 @@ function setZoom(zoom) {
   store.storePrefs(ui.prefs);
 }
 
-const zoomLabel = () => (renderer.mode === 'fit' ? 'Aproximar o mapa' : 'Ver o nível inteiro');
+const zoomLabel = () => (renderer.mode === 'fit' ? 'Back to the close view' : 'Pocket map of the whole stretch');
 const toggleZoom = () => setZoom(renderer.mode === 'fit' ? 'follow' : 'fit');
 
 function confirmAbandon() {
   screens.showConfirm({
-    title: 'Abandonar a descida?',
-    text: 'A chama se apaga aqui e esta descida não volta. Ela ainda entra nos registros.',
-    yes: 'Abandonar',
+    title: 'Give up the crossing?',
+    text: 'The flame goes out here and this crossing does not come back. It still goes into the records.',
+    yes: 'Give up',
     onYes: () => {
       const { game } = ui;
-      game.over = { type: 'dead', cause: 'desistência' };
-      game.log('Você apaga o lampião com os dedos e senta para esperar.', 'bad');
+      game.over = { type: 'dead', cause: 'giving up' };
+      game.log('You pinch out the lamp and sit down to wait.', 'bad');
       afterAction();
     },
   });
@@ -679,31 +716,31 @@ const commands = {
   look: () => setMode(ui.mode === 'look' ? 'play' : 'look'),
   roll: () => setMode(ui.mode === 'roll' ? 'play' : 'roll'),
   sheet: () => screens.showSheet(ui.game),
-  diary: () => screens.showDiary(ui.game),
+  journal: () => screens.showJournal(ui.game),
   help: () => screens.showHelp(),
   belt: () => screens.showBelt(ui.game, useBelt),
   more() {
-    screens.showCommands('Mais', [
-      { label: 'Descer ou pegar', note: 'Sobre a descida, desce. Sobre um equipamento, pega.', run: () => contextAction() },
-      { label: 'Rolar', note: 'Duas casas de uma vez, por 1 de foco.', run: commands.roll },
-      { label: 'Lampião', note: 'Abafa ou acende a chama.', run: commands.lamp },
-      { label: 'Olhar', note: 'Descreve a casa que você tocar.', run: commands.look },
+    screens.showCommands('More', [
+      { label: 'Press on or pick up', note: 'At the way on, presses on. Over gear, picks it up.', run: () => contextAction() },
+      { label: 'Roll', note: 'Two squares at once, for 1 focus.', run: commands.roll },
+      { label: 'Lamp', note: 'Hoods or unhoods the flame.', run: commands.lamp },
+      { label: 'Look', note: 'Says what is on the square you tap.', run: commands.look },
       { label: zoomLabel(), run: toggleZoom },
-      { label: 'Ficha', run: commands.sheet },
-      { label: 'Diário', run: commands.diary },
-      { label: 'Como jogar', run: commands.help },
+      { label: 'Gear', run: commands.sheet },
+      { label: 'Journal', run: commands.journal },
+      { label: 'How to play', run: commands.help },
       { label: 'Menu', run: commands.menu },
     ]);
   },
   menu() {
     screens.showCommands('Menu', [
-      { label: 'Voltar ao jogo', key: 'Escape', keyLabel: 'Esc', primary: true },
-      { label: 'Ficha', key: 'i', run: commands.sheet },
-      { label: 'Diário', key: 'm', run: commands.diary },
-      { label: 'Como jogar', key: '?', run: commands.help },
+      { label: 'Back to the game', key: 'Escape', keyLabel: 'Esc', primary: true },
+      { label: 'Gear', key: 'i', run: commands.sheet },
+      { label: 'Journal', key: 'm', run: commands.journal },
+      { label: 'How to play', key: '?', run: commands.help },
       { label: zoomLabel(), run: toggleZoom },
-      { label: 'Guardar e ir para o título', note: 'A descida fica guardada neste navegador.', run: toTitle },
-      { label: 'Abandonar a descida', danger: true, run: confirmAbandon },
+      { label: 'Save and go to the title', note: 'The crossing is kept in this browser.', run: toTitle },
+      { label: 'Give up the crossing', danger: true, run: confirmAbandon },
     ]);
   },
 };
@@ -751,33 +788,33 @@ function updateActions() {
   };
   const firing = ui.mode === 'target' && ui.target.kind === 'fire';
   set('fire', { off: gun.loaded <= 0, armed: firing });
-  set('reload', { off: full || p.chumbo <= 0 });
+  set('reload', { off: full || p.lead <= 0 });
   set('swap');
-  set('aim', { off: !p.aim && p.foco < 1, armed: p.aim });
-  set('fan', { off: p.foco < 2 || !ITEMS[gun.kind].fan || gun.loaded < 2 });
-  set('salt', { off: p.sal < game.saltCost() });
+  set('aim', { off: !p.aim && p.focus < 1, armed: p.aim });
+  set('fan', { off: p.focus < 2 || !ITEMS[gun.kind].fan || gun.loaded < 2 });
+  set('salt', { off: p.salt < game.saltCost() });
   set('explore', { armed: !!ui.auto && ui.auto.type === 'explore' });
   set('look', { armed: ui.mode === 'look' });
-  set('roll', { off: p.foco < 1, armed: ui.mode === 'roll' });
+  set('roll', { off: p.focus < 1, armed: ui.mode === 'roll' });
   const relabel = (cmd, label) => {
     const span = actionButtons.get(cmd).querySelector('span');
     if (span.textContent !== label) span.textContent = label;
   };
-  relabel('fire', firing ? 'Confirmar' : 'Atirar');
+  relabel('fire', firing ? 'Confirm' : 'Fire');
 
-  // O botão de contexto diz o que o Enter fará agora.
-  let context = 'Descer';
+  // The context button says what Enter will do right now.
+  let context = 'Press on';
   let reach = true;
-  if (game.tileAt(p.x, p.y) === T.STAIRS) context = 'Descer';
-  else if (game.itemsAt(p.x, p.y).some((it) => EQUIPMENT.includes(it.kind))) context = 'Pegar';
-  else if (exitKnown(game)) context = 'À descida';
+  if (game.tileAt(p.x, p.y) === T.STAIRS) context = 'Press on';
+  else if (game.itemsAt(p.x, p.y).some((it) => EQUIPMENT.includes(it.kind))) context = 'Pick up';
+  else if (exitKnown(game)) context = 'To the way on';
   else reach = false;
   relabel('context', context);
   set('context', { off: !reach });
 }
 
 // ---------------------------------------------------------------------------
-// Teclado
+// Keyboard
 
 function onKeyDown(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -799,7 +836,7 @@ function onKeyDown(e) {
     if (dir) moveCursor(dir, e.shiftKey ? 4 : 1);
     else if (key === 'Tab') cycleTarget(e.shiftKey ? -1 : 1);
     else if (key === 'Escape') setMode('play');
-    else if (key === 'Enter' || key === ' ' || key === 'f' || BELT_KEYS[e.code] === 'dinamite') {
+    else if (key === 'Enter' || key === ' ' || key === 'f' || BELT_KEYS[e.code] === 'dynamite') {
       if (ui.mode === 'target') confirmTarget();
       else setMode('play');
     } else if (key === ';') setMode('play');
@@ -819,7 +856,7 @@ function onKeyDown(e) {
 
   if (dir) {
     done();
-    // Segurar a tecla anda rápido, mas para assim que algo acontece.
+    // Holding a key walks fast, but stops as soon as something happens.
     if (e.repeat && ui.holdRepeat) return;
     act(() => (e.shiftKey ? game.roll(dir[0], dir[1]) : game.move(dir[0], dir[1])));
     if (game.interrupt || game.pending.length) ui.holdRepeat = true;
@@ -834,7 +871,7 @@ function onKeyDown(e) {
   const byKey = {
     f: 'fire', r: 'reload', x: 'swap', t: 'aim', v: 'fan', p: 'salt', g: 'pickup', ',': 'pickup',
     Enter: 'context', '>': 'context', '.': 'wait', ' ': 'wait', o: 'lamp', Tab: 'explore',
-    i: 'sheet', m: 'diary', '?': 'help', F1: 'help', ';': 'look',
+    i: 'sheet', m: 'journal', '?': 'help', F1: 'help', ';': 'look',
   };
   if (e.code === 'Numpad5') {
     done();
@@ -850,7 +887,7 @@ function onKeyDown(e) {
     done();
     setZoom('fit');
   } else if (key === 'Tab' && e.shiftKey) {
-    // Shift+Tab fica com o navegador: é a saída do mapa para quem navega pelo teclado.
+    // Shift+Tab is left to the browser: it is the way out of the map for keyboard users.
   } else if (byKey[key]) {
     done();
     if (e.repeat && !['wait', 'reload'].includes(byKey[key])) return;
@@ -865,7 +902,7 @@ function onKeyUp() {
 }
 
 // ---------------------------------------------------------------------------
-// Mouse e toque
+// Mouse and touch
 
 function lookAt([x, y]) {
   hud.setLook(ui.game.describe(x, y));
@@ -884,7 +921,7 @@ function handleTap(x, y) {
     const again = target.x === x && target.y === y;
     target.x = x;
     target.y = y;
-    // Tiro: tocar num inimigo já dispara. O resto (e a dinamite) pede um segundo toque.
+    // A shot: tapping an enemy fires at once. Everything else (and dynamite) asks for a second tap.
     if (again || (target.kind === 'fire' && hostile)) confirmTarget();
     else refreshTarget();
     return;
@@ -911,7 +948,7 @@ function handleTap(x, y) {
   const m = game.monsterAt(x, y);
   if (m && game.revealed(m) && game.isVisible(x, y)) {
     if (MONSTERS[m.kind].neutral || p.hand < 0) {
-      // O Mascate, ou lâmina em punho: chega perto e esbarra.
+      // The Peddler, or the blade in hand: walk up and bump.
       if (d <= 1) act(() => game.move(x - p.x, y - p.y));
       else travelTo(x, y);
     } else {
@@ -920,7 +957,7 @@ function handleTap(x, y) {
     return;
   }
   if (!game.map.explored[y * game.map.w + x]) {
-    hud.setLook('Você ainda não viu este lugar.');
+    hud.setLook('You have not seen this place yet.');
     return;
   }
   if (d <= 1) act(() => game.move(x - p.x, y - p.y));
@@ -985,7 +1022,7 @@ function bindPointer() {
     renderer.dirty = true;
     if (ui.mode === 'play') hud.setLook('');
   });
-  // A roda do mouse aproxima ou mostra o nível inteiro.
+  // The mouse wheel switches between the close view and the pocket map.
   canvas.addEventListener('wheel', (e) => {
     if (!ui.game || e.ctrlKey || !e.deltaY) return;
     e.preventDefault();
@@ -1000,32 +1037,40 @@ function bindPointer() {
 }
 
 // ---------------------------------------------------------------------------
-// Quadro a quadro
+// Frame by frame
 
 function resizeStage() {
   const stage = $('stage');
   if (stage.clientWidth <= 0 || stage.clientHeight <= 0) return;
-  // Em telas estreitas o diário fica por cima do pé do mapa: a câmera desconta essa faixa.
+  // On narrow screens the log lies over the foot of the map: the camera leaves that strip out.
   const area = stage.getBoundingClientRect();
   const lines = $('log-lines').getBoundingClientRect();
   const covered = lines.top < area.bottom && lines.bottom > area.top ? area.bottom - lines.top : 0;
   renderer.resize(stage.clientWidth, stage.clientHeight, covered);
+  const sky = $('skyline');
+  if (sky.clientWidth > 0 && sky.clientHeight > 0) horizon.resize(sky.clientWidth, sky.clientHeight);
 }
 
 function frame(now) {
   requestAnimationFrame(frame);
   if (ui.screen !== 'game' || document.hidden) return;
-  // Parado, o mapa ainda respira: a chama treme, a maré sobe, o perigo pisca.
+  // Standing still, the map still breathes: the flame wavers, the tide rises, danger blinks.
   const idle = !renderer.reduced && now - renderer.lastDraw > IDLE_FRAME;
-  if (renderer.dirty || renderer.busy(now) || idle) renderer.draw(now);
+  if (renderer.dirty || renderer.busy(now) || idle) {
+    renderer.draw(now);
+    if (horizon.dirty || idle) horizon.draw(now);
+  } else if (horizon.dirty) {
+    horizon.draw(now);
+  }
 }
 
 // ---------------------------------------------------------------------------
-// Partida
+// Starting up
 
 function start(hot = {}) {
   $('boot-note').remove();
   renderer = new Renderer($('map'));
+  horizon = new Horizon($('horizon'));
   hud = new Hud({
     onBelt: (kind) => {
       if (ui.game && !ui.game.over && !screens.modalOpen()) useBelt(kind);
@@ -1038,8 +1083,10 @@ function start(hot = {}) {
 
   const motion = () => {
     renderer.reduced = reducedMotion.matches;
+    horizon.reduced = reducedMotion.matches;
     titleArt.reduced = reducedMotion.matches;
     renderer.dirty = true;
+    horizon.dirty = true;
   };
   motion();
   reducedMotion.addEventListener('change', motion);
@@ -1049,6 +1096,7 @@ function start(hot = {}) {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   new ResizeObserver(resizeStage).observe($('stage'));
+  new ResizeObserver(resizeStage).observe($('skyline'));
   $('seed-form').addEventListener('submit', (e) => {
     e.preventDefault();
     askNewGame($('seed').value);
@@ -1058,16 +1106,17 @@ function start(hot = {}) {
   });
   window.addEventListener('pagehide', saveNow);
 
-  // Os caracteres do mapa dependem da fonte: redesenha quando ela chegar.
+  // The pictures are made of type: lay everything out again once the font arrives.
   if (document.fonts) {
     document.fonts.load('700 20px "Courier Prime"').catch(() => {});
     document.fonts.ready.then(() => {
       renderer.layout();
+      resizeStage();
       titleArt.resize();
     });
   }
 
-  // Uma versão nova da página recarrega tudo: a descida em curso volta de onde estava.
+  // A new version of the page reloads everything: the crossing under way picks up where it was.
   let resumed = false;
   if (hot && hot.save) {
     try {

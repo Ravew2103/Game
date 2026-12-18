@@ -1,112 +1,156 @@
-# Sal & Chumbo
+# Salt & Lead
 
-Um roguelike em ASCII de faroeste sombrio, jogado no navegador.
+A roguelike drawn in ASCII art, played in the browser: a long walk across the
+floor of a dead sea, after a man in a black slicker, toward a lighthouse nobody
+has ever seen lit.
 
-O mar foi embora numa noite só. Três gerações depois, você é o que restou da
-Ordem do Farol: carrega a última chama da costa e um revólver de seis balas.
-Mil braças abaixo da praia fica o Ralo, o lugar por onde a água desceu. São dez
-níveis até lá, e só se desce.
+The sea left in one night. A hundred years later there is salt where the ocean
+was, and the rust of the world before: cars nose-down in the dunes, pumps with
+no fuel in them, telephones that still ring in empty rooms. You kept the High
+Light, the last lamp on the old shore, until a man with a snuffer on a long
+pole climbed your stairs and put it out. Ninety miles out, at the lowest place
+of the dry sea, stands the Low Light. He is walking toward it. You go after
+him with a hand lamp and a six-shot revolver.
 
-O jogo nasceu da vontade de fazer um roguelike com o clima de *A Torre Negra*:
-o pistoleiro solitário, o mundo que seguiu adiante, a peregrinação até um lugar
-mítico. O universo, os personagens e os textos são próprios; nada dos livros é
-usado aqui.
+The game grew out of wanting a roguelike with the mood of Stephen King's *The
+Dark Tower*: a lone pursuer, a figure in black always a little ahead, a world
+that has moved on and left its machines behind, a tower at the end of the road.
+The debt stops at structure and mood. The world, the characters, the names and
+every line of text are this game's own, and nothing from the books is used.
 
-## Como rodar
+## Running it
 
-O jogo é feito de arquivos estáticos em JavaScript puro: não tem dependências
-nem etapa de build. Só precisa ser servido por HTTP, porque usa módulos ES.
+The game is static files in plain JavaScript: no dependencies and no build
+step. It only has to be served over HTTP, because it uses ES modules.
 
 ```sh
-npm start        # servidor local em http://localhost:8080
+npm start             # local server at http://localhost:8080
 PORT=3000 npm start
 ```
 
-Serve também qualquer servidor de arquivos estáticos apontado para a raiz do
-repositório. O Node (20 ou mais novo) só é necessário para o servidor local,
-os testes e o bot.
+Any static file server pointed at the root of the repository works as well.
+Node (20 or newer) is needed only for the local server, the tests and the bot.
 
-## O jogo
+## The game
 
-- **Dez descidas** em seis regiões: Costa Velha, Salar, Cemitério de Navios,
-  Recife Morto, Fossa e Ralo. Os mapas são gerados a cada partida a partir de
-  uma semente; a mesma semente repete a mesma descida. Para escolher a sua,
-  preencha o campo "Semente" na tela de título.
-- **Chumbo.** O revólver tem seis câmaras e recarregar custa turnos. Todas as
-  armas de fogo usam o mesmo chumbo. Tiro faz barulho e acorda o que estiver
-  por perto; a lâmina é silenciosa, e golpear quem dorme causa dano triplo.
-- **Foco.** Matar dá foco, que paga o tiro certeiro (não erra e fere em
-  dobro), o leque (descarrega o tambor em quem estiver à vista) e o rolamento.
-- **Sal.** É o dinheiro do mar seco, aceito pelo Mascate. Também risca um
-  círculo que os mortos não cruzam.
-- **Chama.** Quanto mais fundo, mais escuro. O lampião gasta óleo; apagado,
-  você enxerga menos e é menos visto.
-- **Dois chefes, dois finais**, nove garrafas com mensagens de quem desceu
-  antes, perícias a cada nível de experiência e relíquias pelo caminho.
-- **Morte definitiva.** A descida em andamento fica salva no navegador; quem
-  morre começa outra.
+- **A crossing of ten stretches** in six regions: the Old Shore, the Flats,
+  the Ship Graveyard, the Dead Reef, the Trench and the Low Light. Maps are
+  generated from a seed, and the same seed gives the same crossing. To choose
+  yours, fill in "Seed" on the title screen. Every stretch runs the way the
+  road does, west to east: the way on is never west of the way in.
+- **The man ahead, and sometimes behind.** On most stretches his tracks lead
+  to the way on, and where he stopped to wait for you he leaves a can of oil.
+  On three stretches of every crossing there are no tracks: he has doubled
+  back and comes up behind you. If he reaches you he snuffs your lamp, pours
+  out the oil that was in it and takes a can from your belt. Nothing hurts
+  him out there, but he will not cross salt, and he does not follow past the
+  way on.
+- **The tower on the horizon.** A strip above the map shows the road in
+  profile: you, the wreckage of the region, the man ahead of you or at your
+  back, and the Low Light growing as the miles run out. On the last stretch
+  it stands on the map itself, five squares of masonry with one door.
+- **Lead.** The revolver has six chambers and reloading takes turns. Every gun
+  uses the same lead. Gunfire is loud and wakes whatever is near; the blade is
+  quiet, and stabbing a sleeper does triple damage.
+- **Focus.** Kills give focus, which pays for the dead shot (cannot miss and
+  wounds double), the fan (empties the cylinder into whatever is in sight)
+  and the roll.
+- **Salt.** It is the money of the dry sea, taken by the Peddler. It also
+  pours a circle that the drowned will not cross.
+- **Flame.** The farther out, the darker. The lamp burns oil; hooded, you see
+  less and are seen less. Little oil lies about out there: most of what you
+  burn is what he leaves for you.
+- **Two bosses, two endings**, nine telephones that ring with calls from
+  people who are not there any more, skills with every level of experience,
+  and relics along the way.
+- **Death is final.** The crossing under way is kept in the browser; whoever
+  dies starts another.
 
-## Controles
+## How it is drawn
 
-| Ação | Teclado |
+Nothing on screen is a single letter standing for a thing. Every square of the
+map is a small picture, five characters wide and three lines tall, and so is
+everything standing on it: the keeper with the lamp, creatures, doors, fuel
+drums, car wrecks, fuel pumps, road signs. The horizon strip, the title and the
+pictures at the head of the windows are drawn the same way, with one typeface
+and a handful of colours. The `-` key swaps the close view for a pocket map of
+the whole stretch.
+
+## Controls
+
+| Action | Keyboard |
 | --- | --- |
-| Andar | setas, teclado numérico, `h j k l y u b n` ou `w a s d q e z c` |
-| Rolar duas casas (1 de foco) | `Shift` + direção |
-| Atirar | `f` mira no inimigo mais próximo; `Tab` troca de alvo; `f` ou `Enter` dispara |
-| Recarregar | `r` |
-| Trocar de arma (ou sacar a lâmina) | `x` |
-| Tiro certeiro (1 de foco) | `t` |
-| Leque (2 de foco) | `v` |
-| Riscar um círculo de sal | `p` |
-| Cinto: emplastro, rum, dinamite, sinalizador, óleo | `1` a `5` |
-| Pegar equipamento | `g` |
-| Descer, pegar ou ir até a descida | `Enter` |
-| Esperar um turno | `.` ou espaço |
-| Abafar ou acender o lampião | `o` |
-| Explorar sozinho (para ao ver criaturas e não pisa no que machuca) | `Tab` |
-| Olhar em volta | `;` |
-| Ficha, diário, ajuda | `i`, `m`, `?` |
-| Ver de perto ou o nível inteiro | `+` e `-`, ou a roda do mouse |
-| Cancelar ou abrir o menu | `Esc` |
+| Walk | arrows, number pad, `w a s d q e z c` or `h j k l y u b n` |
+| Roll two squares (1 focus) | `Shift` + direction |
+| Fire | `f` aims at the nearest enemy; `Tab` changes target; `f` or `Enter` fires |
+| Reload | `r` |
+| Swap weapon (or draw the blade) | `x` |
+| Dead shot (1 focus) | `t` |
+| Fan (2 focus) | `v` |
+| Pour a circle of salt | `p` |
+| Belt: poultice, rum, dynamite, flare, oil | `1` to `5` |
+| Pick up gear | `g` or `,` |
+| Press on, pick up, or walk to the way on | `Enter` or `>` |
+| Wait a turn | `.` or space |
+| Hood or unhood the lamp | `o` |
+| Explore by yourself (stops when creatures show up, keeps off what hurts) | `Tab` |
+| Look around | `;` |
+| Gear, journal, help | `i`, `m`, `?` |
+| Close view or pocket map | `+` and `-`, or the mouse wheel |
+| Cancel, or open the menu | `Esc` |
 
-**Mouse:** clique numa casa para ir até ela, num inimigo para atirar (ou
-golpear, com a lâmina em punho) e em você mesmo para descer, pegar ou esperar.
-Passe o ponteiro, ou clique com o botão direito, para saber o que há numa casa.
+**Mouse:** click a square to walk there, an enemy to fire (or to strike, with
+the blade in hand) and yourself to press on, pick up or wait. Hover, or
+right-click, to learn what is on a square.
 
-**Toque:** os mesmos gestos, com toque longo para examinar. A barra de baixo
-traz as ações principais; "Cinto" e "Mais" abrem as demais.
+**Touch:** the same gestures, with a long press to look. The bar at the bottom
+holds the main actions; "Belt" and "More" open the rest.
 
-## Estrutura
+## Layout
 
 ```
-index.html          a página
-styles/main.css     o visual
-assets/fonts/       Courier Prime (recorte latino)
-src/core/           sorteio com semente, grade, campo de visão, caminhos
-src/data/           biomas, criaturas, itens, perícias, textos
-src/game/           regras: turnos, combate, criaturas, mapas, piloto automático
-src/ui/             desenho do mapa, painel, telas, título, armazenamento
-src/main.js         liga tudo: teclado, mouse, toque e jogo salvo
-tools/              servidor local e o bot que joga sozinho
-test/               testes automatizados
+index.html          the page
+styles/main.css     the look
+assets/fonts/       Courier Prime (Latin subset)
+src/core/           seeded random numbers, grid, field of view, paths
+src/data/           regions, creatures, items, skills, wreckage, text
+src/game/           rules: turns, combat, creatures, maps, the chase, autopilot
+src/ui/             map drawing, the pictures, horizon, panel, windows, title, storage
+src/main.js         ties it together: keyboard, mouse, touch and the saved crossing
+tools/              local server and the bot that plays by itself
+test/               automated tests
 ```
 
-`src/core`, `src/data` e `src/game` não dependem do navegador: são as mesmas
-regras que o bot e os testes executam no Node.
+`src/core`, `src/data` and `src/game` do not depend on the browser: they are
+the same rules that the bot and the tests run in Node.
 
-## Testes e ferramentas
+## Tests and tools
 
 ```sh
-npm test                    # núcleo, tabelas, mapas, regras e descidas inteiras
-npm run bot -- 200          # o bot joga 200 descidas e resume como terminaram
-npm run bot -- 1 mare-osso-417  # uma semente só, com o fim do diário
-node tools/balance.mjs 100  # como o bot chega a cada descida e onde morre
+npm test                         # core, tables, maps, rules, the chase, whole crossings
+npm run bot -- 200               # the bot plays 200 crossings and sums up how they ended
+npm run bot -- 1 tide-bone-417   # one seed, with the end of its log
+node tools/balance.mjs 100       # the shape the bot is in at each stretch, and where it dies
+node tools/balance.mjs 100 --ignore-chase   # the same, with a bot that lets him catch it
+node tools/balance.mjs 100 --flee-at=6      # or one that only runs when he is this near
 ```
 
-O bot joga razoavelmente, não bem: serve para garantir que toda descida tem
-começo, meio e fim, e para medir a curva de dificuldade.
+The bot plays reasonably, not well. It is there to make sure every crossing
+has a beginning, a middle and an end, and to measure the difficulty curve.
+By default it runs for the way on when the man behind it is within ten steps,
+and wins about one crossing in five. Told to let him catch it, it wins about
+one in three: leaving a stretch half explored costs the bot more than a lamp
+of oil does. A person may well find the dark harder to bear than the bot does.
 
-## Fonte
+## Saved crossings
 
-O jogo usa a Courier Prime (The Courier Prime Project Authors), sob a SIL Open
-Font License 1.1. A licença acompanha os arquivos em `assets/fonts/OFL.txt`.
+The crossing under way, the records and the preferences are kept in the
+browser's local storage. The first version of the game was in Portuguese and
+went by another name, *Sal & Chumbo*: its records still show in the list, but
+a crossing saved by it cannot be continued and is replaced when a new one
+starts.
+
+## Font
+
+The game uses Courier Prime (The Courier Prime Project Authors), under the SIL
+Open Font License 1.1. The licence is in `assets/fonts/OFL.txt`.

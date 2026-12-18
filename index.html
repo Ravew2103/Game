@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sal &amp; Chumbo</title>
-<meta name="claude:search" content="Sal &amp; Chumbo é um roguelike em ASCII, em português, jogado no navegador. Você é o último faroleiro: com um lampião e um revólver, desce dez níveis do leito de um mar que secou, em combate por turnos, com morte permanente e mapas gerados a cada partida. O mapa é feito de letras coloridas sobre azul-petróleo, iluminadas pela luz âmbar do lampião. Também serve a quem procura um dungeon crawler, um jogo de masmorra ou um faroeste sombrio.">
+<title>Salt &amp; Lead</title>
+<meta name="claude:search" content="Salt &amp; Lead is a turn-based roguelike drawn in ASCII art, played in the browser. You keep the last lighthouse on a coast whose sea dried up. With a lamp and a revolver you follow a man in a black slicker across ten stretches of dead seabed toward the Low Light, a tower on the horizon that nobody has seen lit; on some stretches he is the one following you. Creatures, wrecked cars and ringing telephones are small pictures made of characters, lit amber by your lamp. Permadeath, a new map every run. A weird western chase for fans of dungeon crawlers.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#071820">
 <link rel="stylesheet" href="styles/main.css">
@@ -14,58 +14,59 @@
 
   <main id="title" class="screen" hidden>
     <canvas id="title-art" aria-hidden="true"></canvas>
-    <h1 class="sr-only">Sal &amp; Chumbo</h1>
-    <p class="tagline">Um faroeste de lampião e revólver, no fundo de um mar que secou.</p>
+    <h1 class="sr-only">Salt &amp; Lead</h1>
+    <p class="tagline">Follow the man in the black slicker across the floor of a dead sea, to a lighthouse nobody has ever seen lit.</p>
     <div id="title-menu" class="menu"></div>
     <form id="seed-form" class="seed" autocomplete="off">
-      <label for="seed">Semente</label>
-      <input id="seed" name="seed" type="text" inputmode="text" maxlength="40" spellcheck="false" placeholder="em branco: sorteada">
+      <label for="seed">Seed</label>
+      <input id="seed" name="seed" type="text" inputmode="text" maxlength="40" spellcheck="false" placeholder="blank: drawn at random">
     </form>
     <p id="title-last" class="fine"></p>
   </main>
 
   <div id="game" class="screen" hidden>
+    <div id="skyline"><canvas id="horizon" aria-hidden="true"></canvas></div>
     <div id="stage">
-      <canvas id="map" tabindex="0" aria-label="Mapa do nível. O diário abaixo descreve o que acontece."></canvas>
+      <canvas id="map" tabindex="0" aria-label="Map of this stretch. The log below says what happens."></canvas>
       <p id="banner" class="banner" aria-hidden="true"></p>
       <p id="mode-hint" class="mode-hint" hidden></p>
     </div>
-    <section id="log" aria-label="Diário">
+    <section id="log" aria-label="Log">
       <p id="look" class="look"></p>
       <div id="log-lines" role="log" aria-live="polite"></div>
     </section>
     <aside id="side">
-      <ol id="hud-sound" class="sound"></ol>
+      <ol id="hud-road" class="road"></ol>
       <div id="hud">
         <div class="who">
           <p class="name"><span id="hud-name"></span> <small id="hud-level"></small></p>
           <span id="hud-xp" class="xp" role="img"><i></i></span>
-          <p class="where"><em id="hud-place"></em> <span id="hud-fathoms"></span></p>
+          <p class="where"><em id="hud-place"></em> <span id="hud-miles"></span></p>
         </div>
         <div class="vitals">
-          <div class="stat" id="stat-hp"><span class="label">Vida</span><span class="bar"><i></i></span><b class="num"></b></div>
-          <div class="stat" id="stat-foco"><span class="label">Foco</span><span class="pips"></span></div>
+          <div class="stat" id="stat-hp"><span class="label">Health</span><span class="bar"><i></i></span><b class="num"></b></div>
+          <div class="stat" id="stat-focus"><span class="label">Focus</span><span class="pips"></span></div>
           <div class="stat" id="stat-gun"><span class="label"></span><span class="pips"></span><b class="num"></b></div>
-          <div class="stat" id="stat-lamp"><span class="label">Lampião</span><span class="bar"><i></i></span><b class="num"></b></div>
-          <div class="stat" id="stat-sal"><span class="label">Sal</span><b class="num"></b><span class="lvl"></span></div>
+          <div class="stat" id="stat-lamp"><span class="label">Lamp</span><span class="bar"><i></i></span><b class="num"></b></div>
+          <div class="stat" id="stat-salt"><span class="label">Salt</span><b class="num"></b><span class="lvl"></span></div>
         </div>
         <p id="hud-badges" class="badges"></p>
-        <div id="hud-belt" class="belt" role="group" aria-label="Cinto"></div>
+        <div id="hud-belt" class="belt" role="group" aria-label="Belt"></div>
         <div id="hud-seen" class="seen">
-          <h2>À vista</h2>
+          <h2>In sight</h2>
           <ul></ul>
         </div>
       </div>
-      <nav id="actions" aria-label="Ações"></nav>
+      <nav id="actions" aria-label="Actions"></nav>
     </aside>
   </div>
 
   <div id="modals"></div>
 
   <p id="boot-note" class="boot-note">
-    Carregando… Se esta mensagem não sumir, o jogo foi aberto direto do arquivo.
-    Ele precisa de um servidor local: rode <code>npm start</code> na pasta do projeto
-    e abra <code>http://localhost:8080</code>.
+    Loading… If this message stays, the game was opened straight from the file.
+    It needs a local server: run <code>npm start</code> in the project folder
+    and open <code>http://localhost:8080</code>.
   </p>
 </div>
 <script type="module" src="src/main.js"></script>

@@ -1,70 +1,81 @@
-// A descida: dez níveis em cinco regiões do mar seco, do litoral antigo ao Ralo.
-// `ambient` é o raio de visão sem lampião; quanto mais fundo, mais escuro.
+// The crossing: ten stretches of dry seabed in six regions, from the old shore out to the Low Light.
+// `ambient` is how far you see without the lamp; the farther out, the darker.
 
 export const LAMP_RADIUS = 7;
 export const OIL_MAX = 400;
-export const MAX_DEPTH = 10;
+export const OIL_PER_CAN = 200;
+export const LAST_STRETCH = 10;
 
 export const BIOMES = {
-  costa: {
-    name: 'Costa Velha',
-    intro: 'A praia de antes. O vento traz sal e nenhum barulho de onda.',
+  shore: {
+    name: 'The Old Shore',
+    intro: 'The beach from before. The parasols are still open. The wind brings salt and no sound of waves.',
     ambient: 8,
-    floorGlyphs: ['.', '.', '.', '.', ',', '`'],
     colors: { wall: '#93806a', floor: '#a8946c', sky: '#e9a071' },
   },
-  salar: {
-    name: 'Salar',
-    intro: 'Sal até onde a vista alcança. O chão estala; em alguns pontos, cede.',
+  flats: {
+    name: 'The Flats',
+    intro: 'Salt as far as you can see, and the road they built across it. The ground creaks. In places it gives.',
     ambient: 6,
-    floorGlyphs: ['.', '.', '.', ':', '.', "'"],
     colors: { wall: '#eef6f5', floor: '#9fb3b4', sky: '#f0b8a0' },
   },
-  navios: {
-    name: 'Cemitério de Navios',
-    intro: 'Cascos empilhados como ossos de baleia. Em algum porão, um sino toca sozinho.',
+  wrecks: {
+    name: 'The Ship Graveyard',
+    intro: 'Hulls piled up like whale bones. In some hold, a bell is ringing by itself.',
     ambient: 4,
-    floorGlyphs: ['.', '.', '.', '.', '-', ','],
     colors: { wall: '#96603c', floor: '#7d6a56', sky: '#5d7f90' },
   },
-  recife: {
-    name: 'Recife Morto',
-    intro: 'O coral morreu de pé. Há um som de onda aqui, e nenhuma onda.',
+  reef: {
+    name: 'The Dead Reef',
+    intro: 'The coral died standing up. There is a sound of surf here, and no surf.',
     ambient: 3,
-    floorGlyphs: ['.', '.', '.', ',', '`', '.'],
     colors: { wall: '#c9799a', wall2: '#9a80c4', wall3: '#d9c9ac', floor: '#85849a', sky: '#4f6fa3' },
   },
-  fossa: {
-    name: 'Fossa',
-    intro: 'Daqui para baixo, a única luz é a que você trouxe.',
+  trench: {
+    name: 'The Trench',
+    intro: 'From here on, the only light is the one you brought.',
     ambient: 2,
-    floorGlyphs: ['.', '.', '.', '.', ',', '.'],
     colors: { wall: '#4d6b7c', floor: '#587480', sky: '#2c4f73' },
   },
-  ralo: {
-    name: 'Ralo',
-    intro: 'Mil braças. O chão é liso como o fundo de uma bacia, e inclina para o centro.',
+  basin: {
+    name: 'The Low Light',
+    intro: 'The lowest place in the sea. The ground is smooth as the bottom of a bowl, and all of it leans toward the tower.',
     ambient: 5,
-    floorGlyphs: ['.', '.', '.', '.', '.', ':'],
     colors: { wall: '#566b7b', floor: '#7b8c96', sky: '#3a8fc0' },
   },
 };
 
-/** Índice = número da descida (1 a 10). `fathoms` é a profundidade em braças. */
-export const DEPTHS = [
+/** Index = number of the stretch (1 to 10). `miles` is how far the Low Light still is. */
+export const STRETCHES = [
   null,
-  { biome: 'costa', fathoms: 3 },
-  { biome: 'costa', fathoms: 8, shop: true },
-  { biome: 'salar', fathoms: 20 },
-  { biome: 'salar', fathoms: 35, shop: true },
-  { biome: 'navios', fathoms: 60 },
-  { biome: 'navios', fathoms: 90, shop: true, boss: 'capitao' },
-  { biome: 'recife', fathoms: 140 },
-  { biome: 'recife', fathoms: 200, shop: true },
-  { biome: 'fossa', fathoms: 400, shop: true },
-  { biome: 'ralo', fathoms: 1000, boss: 'guarda' },
+  { biome: 'shore', miles: 90 },
+  { biome: 'shore', miles: 81, shop: true },
+  { biome: 'flats', miles: 70 },
+  { biome: 'flats', miles: 58, shop: true },
+  { biome: 'wrecks', miles: 46 },
+  { biome: 'wrecks', miles: 35, shop: true, boss: 'captain' },
+  { biome: 'reef', miles: 24 },
+  { biome: 'reef', miles: 15, shop: true },
+  { biome: 'trench', miles: 6, shop: true },
+  { biome: 'basin', miles: 0, boss: 'snuffer' },
 ];
 
-export function biomeOf(depth) {
-  return BIOMES[DEPTHS[depth].biome];
+/**
+ * The squares the Low Light stands on besides its door, counted from the door as [dx, dy]:
+ * the two ends of its foot, and the shaft and the lantern above. The door faces south.
+ */
+export const LOW_LIGHT_SQUARES = [[-1, 0], [1, 0], [0, -1], [0, -2]];
+
+/** Stretches where the Snuffer may double back and come up behind you. Three are drawn for each crossing. */
+export const STALKED_STRETCHES = [3, 4, 5, 7, 8, 9];
+export const STALKED_COUNT = 3;
+
+export function biomeOf(stretch) {
+  return BIOMES[STRETCHES[stretch].biome];
+}
+
+/** "70 miles to the Low Light", or where you are once there is no distance left. */
+export function milesText(miles) {
+  if (miles <= 0) return 'at the foot of the Low Light';
+  return `${miles} ${miles === 1 ? 'mile' : 'miles'} to the Low Light`;
 }
