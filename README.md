@@ -138,9 +138,10 @@ node tools/balance.mjs 100 --flee-at=6      # or one that only runs when he is t
 The bot plays reasonably, not well. It is there to make sure every crossing
 has a beginning, a middle and an end, and to measure the difficulty curve.
 By default it runs for the way on when the man behind it is within ten steps,
-and wins about one crossing in five. Told to let him catch it, it wins about
-one in three: leaving a stretch half explored costs the bot more than a lamp
-of oil does. A person may well find the dark harder to bear than the bot does.
+and wins a little under one crossing in five. Told to let him catch it, it
+wins one in three: leaving a stretch half explored costs the bot more than a
+lamp of oil does. A person may well find the dark harder to bear than the bot
+does.
 
 ## Saved crossings
 
