@@ -11,8 +11,12 @@ const ORDER = [0, 2, 4, 6, 1, 3, 5, 7];
  * As origens entram com distância 0 mesmo que não sejam transitáveis.
  * @param {number[]} sources índices das casas de origem
  * @param {(idx:number) => boolean} pass a casa pode ser atravessada?
+ * @param {number} [limit] distância máxima a calcular
+ * @param {(idx:number) => boolean} [open] a casa deixa passar na diagonal rente a ela?
+ *   Por omissão vale o mesmo que `pass`. Quem evita casas por escolha, e não por serem
+ *   parede, diz aqui o que é obstáculo de verdade.
  */
-export function distanceField(w, h, sources, pass, limit = 32000) {
+export function distanceField(w, h, sources, pass, limit = 32000, open = pass) {
   const dist = new Int16Array(w * h).fill(-1);
   const queue = new Int32Array(w * h);
   let head = 0;
@@ -35,7 +39,7 @@ export function distanceField(w, h, sources, pass, limit = 32000) {
       if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
       const ni = ny * w + nx;
       if (dist[ni] !== -1 || !pass(ni)) continue;
-      if (DX[i] !== 0 && DY[i] !== 0 && !pass(cy * w + nx) && !pass(ny * w + cx)) continue;
+      if (DX[i] !== 0 && DY[i] !== 0 && !open(cy * w + nx) && !open(ny * w + cx)) continue;
       dist[ni] = d + 1;
       queue[tail++] = ni;
     }

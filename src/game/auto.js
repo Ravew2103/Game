@@ -11,6 +11,15 @@ function knownSafe(game) {
 }
 
 /**
+ * Casas conhecidas onde se pode pisar, machuquem ou não. O piloto não entra nas que machucam,
+ * mas passa na diagonal rente a elas: para o jogo, só parede fecha uma quina.
+ */
+function knownOpen(game) {
+  const { tiles, explored } = game.map;
+  return (i) => explored[i] === 1 && TILES[tiles[i]].pass;
+}
+
+/**
  * Casas ocupadas por criaturas que você está vendo: o piloto dá a volta.
  * Quem não sai do lugar nem ataca (o Mascate) fica na memória depois de visto;
  * sem isso, o caminho mudaria conforme ele entra e sai da vista.
@@ -34,7 +43,8 @@ function stepTo(game, target) {
   if (here === target) return null;
   const safe = knownSafe(game);
   const taken = occupied(game);
-  const field = distanceField(map.w, map.h, [target], (i) => i === here || (safe(i) && !taken.has(i)));
+  const pass = (i) => i === here || (safe(i) && !taken.has(i));
+  const field = distanceField(map.w, map.h, [target], pass, undefined, knownOpen(game));
   if (field[here] < 0) return null;
   return stepDown(field, map.w, map.h, p.x, p.y, (x, y, dx, dy) => {
     const i = y * map.w + x;
@@ -75,7 +85,7 @@ export function exploreStep(game) {
   const here = p.y * map.w + p.x;
   const safe = knownSafe(game);
   const taken = occupied(game);
-  const field = distanceField(map.w, map.h, [here], (i) => safe(i) && !taken.has(i));
+  const field = distanceField(map.w, map.h, [here], (i) => safe(i) && !taken.has(i), undefined, knownOpen(game));
 
   let best = -1;
   let bestScore = Infinity;
@@ -110,6 +120,33 @@ export function exploreStep(game) {
   if (best < 0) return { done: true };
   const dir = stepTo(game, best);
   return dir ? { dir } : { done: true };
+}
+
+/**
+ * O piloto parou sem ter para onde ir. Haveria caminho pisando no que machuca?
+ * Com destino (tx, ty): existe caminho conhecido até lá, mas só por anêmona, crosta ou maré.
+ * Sem destino: a descida, um achado ou um trecho por ver ficam do outro lado de algo assim.
+ * O piloto não atravessa por conta própria; quem joga é que decide.
+ */
+export function hazardInTheWay(game, tx, ty) {
+  const { map, player: p } = game;
+  const here = p.y * map.w + p.x;
+  const safe = knownSafe(game);
+  const open = knownOpen(game);
+  const taken = occupied(game);
+  const wading = distanceField(map.w, map.h, [here], (i) => open(i) && !taken.has(i), undefined, open);
+  if (tx !== undefined) {
+    const target = ty * map.w + tx;
+    return target !== here && wading[target] > 0 && stepTo(game, target) === null;
+  }
+  const dry = distanceField(map.w, map.h, [here], (i) => safe(i) && !taken.has(i), undefined, open);
+  const wanted = new Set();
+  if (game.exit) wanted.add(game.exit[1] * map.w + game.exit[0]);
+  for (const it of game.items) if (!it.skip) wanted.add(it.y * map.w + it.x);
+  for (let i = 0; i < wading.length; i++) {
+    if (wading[i] > 0 && dry[i] < 0 && safe(i) && (wanted.has(i) || isFrontier(map, i))) return true;
+  }
+  return false;
 }
 
 /** Marca os equipamentos sob os seus pés como já vistos, para o piloto não voltar a eles. */

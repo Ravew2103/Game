@@ -8,7 +8,7 @@ import { ITEMS, EQUIPMENT } from './data/items.js';
 import { MONSTERS } from './data/monsters.js';
 import { BIOMES, DEPTHS } from './data/biomes.js';
 import { DYNAMITE, throwLanding, hitChance } from './game/combat.js';
-import { travelStep, exploreStep, markSeenHere } from './game/auto.js';
+import { travelStep, exploreStep, hazardInTheWay, markSeenHere } from './game/auto.js';
 import { Renderer } from './ui/renderer.js';
 import { Hud } from './ui/hud.js';
 import { TitleArt } from './ui/title.js';
@@ -364,6 +364,7 @@ function tickAuto() {
   } else {
     const step = exploreStep(game);
     dir = step.done ? null : step.dir;
+    if (!dir) say(...EXPLORED[whatIsLeft(game)]);
   }
   if (!dir) return stop();
 
@@ -392,6 +393,27 @@ function exitKnown(game) {
   return game.exit && game.map.explored[game.exit[1] * game.map.w + game.exit[0]] === 1;
 }
 
+const WADE = 'O piloto automático não pisa ali: atravesse à mão.';
+
+/** O que o diário diz quando a exploração automática não tem mais para onde ir. */
+const EXPLORED = {
+  here: ['Tudo explorado, e a descida é aqui: Enter desce.'],
+  exit: ['Tudo explorado por aqui. Explorar de novo leva até a descida.'],
+  hazard: [`Daqui, o que falta fica além de um trecho que machuca. ${WADE}`, 'warn'],
+  nothing: ['Nada mais a explorar por aqui.'],
+};
+
+/** Sem mais nada a explorar: a descida é aqui, há caminho até ela, o que machuca fecha a passagem, ou acabou. */
+function whatIsLeft(game) {
+  const p = game.player;
+  if (exitKnown(game)) {
+    const [ex, ey] = game.exit;
+    if (p.x === ex && p.y === ey) return 'here';
+    if (travelStep(game, ex, ey)) return 'exit';
+  }
+  return hazardInTheWay(game) ? 'hazard' : 'nothing';
+}
+
 function explore() {
   const { game } = ui;
   if (ui.auto) {
@@ -407,20 +429,20 @@ function explore() {
     startAuto({ type: 'explore' });
     return;
   }
-  const p = game.player;
-  if (!exitKnown(game)) say('Nada mais a explorar por aqui.');
-  else if (p.x === game.exit[0] && p.y === game.exit[1]) say('Tudo explorado, e a descida é aqui: Enter desce.');
-  else {
-    say('Nada mais a explorar: a caminho da descida.');
-    startAuto({ type: 'travel', x: game.exit[0], y: game.exit[1] });
+  const left = whatIsLeft(game);
+  if (left !== 'exit') {
+    say(...EXPLORED[left]);
+    return;
   }
+  say('Nada mais a explorar: a caminho da descida.');
+  startAuto({ type: 'travel', x: game.exit[0], y: game.exit[1] });
 }
 
 function travelTo(x, y) {
   const { game } = ui;
   const dir = travelStep(game, x, y);
   if (!dir) {
-    say('Não há caminho conhecido até lá.', 'warn');
+    say(hazardInTheWay(game, x, y) ? `O caminho até lá passa por onde machuca. ${WADE}` : 'Não há caminho conhecido até lá.', 'warn');
     return;
   }
   // Com inimigo acordado à vista, um passo por vez.

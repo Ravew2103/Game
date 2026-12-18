@@ -3,7 +3,7 @@
 import { cheb, euclid, DIRS8 } from '../src/core/grid.js';
 import { ITEMS } from '../src/data/items.js';
 import { MONSTERS } from '../src/data/monsters.js';
-import { TILES, isHazard } from '../src/data/tiles.js';
+import { T, TILES, isHazard } from '../src/data/tiles.js';
 import { exploreStep, travelStep, markSeenHere } from '../src/game/auto.js';
 import { dangerCells } from '../src/game/ai.js';
 
@@ -80,6 +80,76 @@ function stepToward(game, x, y) {
   return dir ? game.move(dir[0], dir[1]) : false;
 }
 
+/** Quanto o bot reluta em pisar em cada coisa que machuca; chão comum vale 1. */
+const WADE_COST = { [T.ANEMONE]: 30, [T.TIDE]: 30, [T.CRUST]: 90 };
+
+/**
+ * Último recurso, quando o piloto automático não tem para onde ir: atravessa o que machuca
+ * pelo trecho mais curto até a casa mais barata que satisfaça `goal`, como faria quem joga.
+ * Acontece quando uma sereia arrasta o bot para o meio das anêmonas ou a maré fecha o caminho.
+ * @param {(index:number) => boolean} goal
+ */
+function wade(game, goal) {
+  const { map, player: p } = game;
+  const { w, h, tiles, explored } = map;
+  const taken = new Set();
+  for (const m of game.monsters) {
+    if (game.revealed(m) && game.isVisible(m.x, m.y)) taken.add(m.y * w + m.x);
+  }
+  const start = p.y * w + p.x;
+  const cost = new Int32Array(w * h).fill(1e9);
+  const from = new Int32Array(w * h).fill(-1);
+  cost[start] = 0;
+  const queue = [start];
+  for (let q = 0; q < queue.length; q++) {
+    const cur = queue[q];
+    const cx = cur % w;
+    const cy = (cur / w) | 0;
+    for (const [dx, dy] of DIRS8) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const ni = ny * w + nx;
+      if (!explored[ni] || !TILES[tiles[ni]].pass || taken.has(ni)) continue;
+      if (dx && dy && !TILES[tiles[cy * w + nx]].pass && !TILES[tiles[ny * w + cx]].pass) continue;
+      const c = cost[cur] + (WADE_COST[tiles[ni]] || 1);
+      if (c < cost[ni]) {
+        cost[ni] = c;
+        from[ni] = cur;
+        queue.push(ni);
+      }
+    }
+  }
+  let best = -1;
+  for (let i = 0; i < cost.length; i++) {
+    if (i !== start && cost[i] < 1e9 && (best < 0 || cost[i] < cost[best]) && goal(i)) best = i;
+  }
+  if (best < 0) return false;
+  while (from[best] !== start) best = from[best];
+  return game.move((best % w) - p.x, ((best / w) | 0) - p.y);
+}
+
+/** Casas onde ainda há o que fazer: a descida, um achado, um trecho por ver. */
+function worthReaching(game) {
+  const { map } = game;
+  const { w, h, tiles, explored } = map;
+  const wanted = new Set();
+  if (game.exit) wanted.add(game.exit[1] * w + game.exit[0]);
+  for (const it of game.items) if (!it.skip) wanted.add(it.y * w + it.x);
+  return (i) => {
+    if (isHazard(tiles[i])) return false;
+    if (wanted.has(i)) return true;
+    const x = i % w;
+    const y = (i / w) | 0;
+    for (const [dx, dy] of DIRS8) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h && !explored[ny * w + nx]) return true;
+    }
+    return false;
+  };
+}
+
 /** Sai da frente de um golpe anunciado (investida, estouro, descarga), se estiver na mira. */
 function dodge(game) {
   const p = game.player;
@@ -105,7 +175,7 @@ function dodge(game) {
   return false;
 }
 
-function fight(game, hostiles) {
+function fight(game, hostiles, memo) {
   const p = game.player;
   if (dodge(game)) return true;
   const nearest = hostiles[0];
@@ -157,7 +227,11 @@ function fight(game, hostiles) {
   if (gun.loaded <= 0 && p.chumbo > 0) return game.reload();
   // Sem linha de tiro, ou sem chumbo nenhum: chega mais perto. Se não houver caminho,
   // devolve false e o bot segue explorando em vez de ficar encarando.
-  if (stepToward(game, nearest.x, nearest.y)) return true;
+  if (stepToward(game, nearest.x, nearest.y)) {
+    // Guarda para onde ia: de uma casa para a outra, a criatura pode sumir de vista atrás de uma quina.
+    memo.chase = { x: nearest.x, y: nearest.y, until: game.turn + 12 };
+    return true;
+  }
   return false;
 }
 
@@ -176,6 +250,7 @@ export function botTurn(game, memo) {
     memo.depth = game.depth;
     memo.mascate = null;
     memo.idle = 0;
+    memo.chase = null;
   }
   const mascate = game.monsters.find((m) => m.kind === 'mascate' && game.isVisible(m.x, m.y));
   if (mascate) memo.mascate = [mascate.x, mascate.y];
@@ -187,12 +262,16 @@ export function botTurn(game, memo) {
   const { tide } = game.flags;
   if (tide && game.center) {
     const [cx, cy] = game.center;
-    if (euclid(p.x, p.y, cx, cy) > tide.radius - 1.5 && stepToward(game, cx, cy)) return true;
+    if (euclid(p.x, p.y, cx, cy) > tide.radius - 1.5) {
+      if (stepToward(game, cx, cy)) return true;
+      // Já dentro d'água, sem caminho seco: sai pela maré mesmo, pelo lado mais curto.
+      if (game.tileAt(p.x, p.y) === T.TIDE && wade(game, (i) => game.map.tiles[i] !== T.TIDE)) return true;
+    }
   }
 
   const hostiles = game.visibleHostiles();
   if (hostiles.length) {
-    if (fight(game, hostiles)) {
+    if (fight(game, hostiles, memo)) {
       memo.stare = 0;
       return true;
     }
@@ -201,6 +280,11 @@ export function botTurn(game, memo) {
     const coming = hostiles.some((m) => m.state === 'hunt' && !MONSTERS[m.kind].stationary);
     memo.stare = (memo.stare || 0) + 1;
     if (coming && memo.stare <= 6) return game.wait();
+  } else if (memo.chase) {
+    // Ia atrás de alguém que saiu de vista: segue até onde o viu por último, em vez de dar meia-volta.
+    const { x, y, until } = memo.chase;
+    if (game.turn < until && cheb(p.x, p.y, x, y) > 1 && stepToward(game, x, y)) return true;
+    memo.chase = null;
   }
 
   // Tudo calmo: recarrega, olha o chão, visita o Mascate, explora, desce.
@@ -250,6 +334,12 @@ export function botTurn(game, memo) {
   // Chefe vivo e fora de vista (no escuro, por exemplo): vai na direção dele.
   const boss = game.monsters.find((m) => MONSTERS[m.kind].boss);
   if (boss && stepToward(game, boss.x, boss.y)) return true;
+
+  // Cercado pelo que machuca: atravessa até onde ainda há o que fazer.
+  if (wade(game, worthReaching(game))) {
+    memo.idle = 0;
+    return true;
+  }
 
   // Nada a fazer: espera alguém aparecer. Se demorar demais, declara-se travado.
   memo.idle = (memo.idle || 0) + 1;

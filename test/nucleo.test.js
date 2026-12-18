@@ -195,6 +195,31 @@ test('caminhos: não se passa na diagonal entre dois obstáculos', () => {
   assert.equal(distanceField(open.w, open.h, [0], open.pass)[1 * open.w + 1], 1);
 });
 
+test('caminhos: casa evitada por escolha não fecha a diagonal; parede fecha', () => {
+  // '^' é chão onde não se quer pisar: fica fora do caminho, mas não é quina de parede.
+  const rows = [
+    'A^.',
+    '^..',
+    '..#',
+  ];
+  const g = grid(rows);
+  const avoid = (i) => g.pass(i) && rows[(i / g.w) | 0][i % g.w] !== '^';
+  const strict = distanceField(g.w, g.h, [0], avoid);
+  assert.equal(strict[1 * g.w + 1], -1, 'sem dizer o que é parede, a casa evitada vale como obstáculo');
+  const dist = distanceField(g.w, g.h, [0], avoid, undefined, g.pass);
+  assert.equal(dist[1 * g.w + 1], 1, 'a diagonal rente às casas evitadas vale');
+  assert.equal(dist[1], -1, 'e nelas continua sem pisar');
+  assert.equal(dist[1 * g.w + 0], -1);
+  assert.equal(dist[2 * g.w + 0], 2);
+  // Entre duas paredes, nada muda.
+  const walls = grid([
+    'A#.',
+    '#..',
+    '...',
+  ]);
+  assert.equal(distanceField(walls.w, walls.h, [0], walls.pass, undefined, walls.pass)[1 * walls.w + 1], -1);
+});
+
 test('caminhos: o limite de passos corta a busca', () => {
   const g = grid(['..........']);
   const dist = distanceField(g.w, g.h, [0], g.pass, 4);
