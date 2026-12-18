@@ -1126,12 +1126,17 @@ function start(hot = {}) {
       resumed = false;
     }
   }
-  if (!resumed) show('title');
+  if (!resumed) {
+    show('title');
+    // A seed typed on the title and not yet used comes back too.
+    if (hot && typeof hot.seed === 'string') $('seed').value = hot.seed.slice(0, 40);
+  }
   requestAnimationFrame(frame);
 }
 
 window.claude?.hot?.snapshot?.(() => ({
   save: ui.game && !ui.game.over && ui.screen === 'game' ? ui.game.serialize() : null,
+  seed: $('seed') ? $('seed').value : '',
 }));
 
 if (window.claude?.hot?.ready) window.claude.hot.ready(start);
