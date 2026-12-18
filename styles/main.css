@@ -1,0 +1,1358 @@
+/* Sal & Chumbo — a luz de um lampião num abismo de sal.
+   Uma família tipográfica só (Courier Prime): negrito para os caracteres do mapa
+   e os títulos, regular para o texto, itálico para nomes de lugares, como nas
+   cartas náuticas. Molduras de linha dupla, como a margem de uma carta. */
+
+@font-face {
+  font-family: "Courier Prime";
+  src: url("../assets/fonts/courier-prime-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Courier Prime";
+  src: url("../assets/fonts/courier-prime-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Courier Prime";
+  src: url("../assets/fonts/courier-prime-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Courier Prime";
+  src: url("../assets/fonts/courier-prime-latin-700-italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* fundo: do abismo à superfície dos painéis */
+  --abyss: #071820;
+  --seabed: #0c2530;
+  --panel: #10303c;
+  --panel-raised: #174250;
+  --line: #2c5a66;
+  --line-strong: #47808f;
+
+  /* tinta */
+  --salt: #e6f0ee;
+  --salt-dim: #b4c8c8;
+  --lead: #8a9aa3;
+  --cold: #7fb1c6;
+
+  /* a chama e o que ela mostra */
+  --amber: #f2a93b;
+  --flame: #ffc56e;
+  --on-amber: #1d1404;
+  --rust: #e2674a;
+  --coral: #e58aa8;
+  --kelp: #94bd7c;
+
+  --font: "Courier Prime", "Courier New", Courier, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+
+  --gap-1: 0.25rem;
+  --gap-2: 0.5rem;
+  --gap-3: 0.75rem;
+  --gap-4: 1rem;
+  --gap-5: 1.5rem;
+  --gap-6: 2.25rem;
+  --radius: 2px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--abyss);
+  color: var(--salt);
+  font-family: var(--font);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  overflow: hidden;
+  overscroll-behavior: none;
+  /* numa fonte de largura fixa, "fi" numa casa só desalinha tudo */
+  font-variant-ligatures: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+em {
+  font-style: italic;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#app {
+  height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.screen {
+  height: 100%;
+}
+
+/* A nota de carregamento só aparece se o jogo demorar (ou não puder) começar. */
+.boot-note {
+  position: fixed;
+  inset: auto var(--gap-4) var(--gap-4);
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: var(--gap-3) var(--gap-4);
+  background: var(--panel);
+  border: 3px double var(--line);
+  color: var(--salt-dim);
+  opacity: 0;
+  animation: boot-note 0.3s 1.5s forwards;
+}
+.boot-note code {
+  color: var(--flame);
+}
+@keyframes boot-note {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Botões */
+
+.btn {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-3);
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--salt);
+  text-align: left;
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: var(--amber);
+  background: var(--panel-raised);
+}
+.btn:active {
+  background: var(--seabed);
+}
+.btn kbd {
+  flex: none;
+  min-width: 1.2em;
+  font: inherit;
+  font-weight: 700;
+  color: var(--amber);
+}
+.btn .btn-text {
+  flex: 1;
+  min-width: 0;
+}
+.btn .btn-title {
+  display: block;
+  font-weight: 700;
+}
+.btn .btn-note {
+  display: block;
+  color: var(--salt-dim);
+  font-size: var(--text-sm);
+}
+.btn .btn-aside {
+  flex: none;
+  color: var(--flame);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.btn--primary {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--on-amber);
+  font-weight: 700;
+}
+.btn--primary kbd,
+.btn--primary .btn-note {
+  color: var(--on-amber);
+}
+.btn--primary:hover {
+  background: var(--flame);
+  border-color: var(--flame);
+}
+.btn--danger:hover {
+  border-color: var(--rust);
+}
+.btn[aria-disabled="true"] {
+  color: var(--lead);
+  border-style: dashed;
+}
+.btn[aria-disabled="true"] .btn-aside,
+.btn[aria-disabled="true"] kbd {
+  color: var(--lead);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Tela de título */
+
+#title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-4);
+  padding: var(--gap-4) var(--gap-4) var(--gap-5);
+  overflow-y: auto;
+}
+/* Centraliza na altura sem cortar o topo quando a tela é baixa. */
+#title > :first-child {
+  margin-top: auto;
+}
+#title > :last-child {
+  margin-bottom: auto;
+}
+#title-art {
+  display: block;
+  flex: none;
+}
+.tagline {
+  max-width: 34rem;
+  text-align: center;
+  font-style: italic;
+  font-size: var(--text-lg);
+  color: var(--salt-dim);
+}
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  width: min(100%, 24rem);
+}
+.seed {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-3);
+  width: min(100%, 24rem);
+  color: var(--salt-dim);
+  font-size: var(--text-sm);
+}
+.seed input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.1rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--salt);
+}
+.seed input::placeholder {
+  color: var(--lead);
+  font-style: italic;
+}
+.seed input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--amber);
+}
+.fine {
+  max-width: 34rem;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--lead);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Tela de jogo: mapa à esquerda, sonda e painel à direita */
+
+#game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "stage side"
+    "log   side";
+}
+
+#stage {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--abyss);
+}
+#map {
+  display: block;
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: crosshair;
+  outline: none;
+}
+#stage.dive #map {
+  animation: dive 0.55s ease-out both;
+}
+@keyframes dive {
+  from {
+    opacity: 0;
+  }
+}
+#stage.hurt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 5rem rgba(226, 103, 74, 0.5);
+  animation: hurt 0.3s ease-out both;
+}
+@keyframes hurt {
+  to {
+    opacity: 0;
+  }
+}
+
+/* O nome do lugar, escrito sobre o mapa como numa carta. */
+.banner {
+  position: absolute;
+  inset: 16% 0 auto;
+  padding: 0 var(--gap-4);
+  text-align: center;
+  font-style: italic;
+  font-size: clamp(1.5rem, 4.2vw, 2.75rem);
+  letter-spacing: 0.06em;
+  color: var(--salt);
+  text-shadow: 0 0 0.75rem var(--abyss), 0 0 2rem var(--abyss);
+  pointer-events: none;
+  opacity: 0;
+}
+.banner small {
+  display: block;
+  margin-top: 0.2em;
+  font-style: normal;
+  font-size: 0.42em;
+  letter-spacing: 0.14em;
+  color: var(--salt-dim);
+}
+.banner.show {
+  animation: banner 2.8s ease both;
+}
+@keyframes banner {
+  0% {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  14% {
+    opacity: 1;
+    transform: none;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.mode-hint {
+  position: absolute;
+  inset: var(--gap-2) var(--gap-2) auto;
+  width: fit-content;
+  max-width: calc(100% - 1rem);
+  margin: 0 auto;
+  padding: 0.3rem 0.7rem;
+  background: rgba(7, 24, 32, 0.92);
+  border: 1px solid var(--amber);
+  color: var(--flame);
+  font-size: var(--text-sm);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Diário: as últimas linhas, as mais velhas mais apagadas. */
+#log {
+  grid-area: log;
+  position: relative;
+  min-width: 0;
+  padding: var(--gap-2) var(--gap-4) var(--gap-3);
+  border-top: 1px solid var(--line);
+  background: var(--seabed);
+}
+/* O que se vê na casa apontada. Se o texto for longo, cobre as linhas mais velhas do diário. */
+.look {
+  position: absolute;
+  inset: var(--gap-2) var(--gap-4) auto;
+  z-index: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  max-width: 88ch;
+  overflow: hidden;
+  background: var(--seabed);
+  box-shadow: 0 0.35rem 0.35rem var(--seabed);
+  color: var(--cold);
+  font-size: var(--text-sm);
+}
+.look:empty {
+  display: none;
+}
+#log-lines {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 7.5em;
+  margin-top: 1.3em;
+  overflow: hidden;
+}
+.msg {
+  max-width: 78ch;
+  color: var(--salt-dim);
+}
+.msg--old {
+  opacity: 0.62;
+}
+.msg--good {
+  color: var(--kelp);
+}
+.msg--bad {
+  color: var(--rust);
+}
+.msg--warn {
+  color: var(--flame);
+}
+.msg--lore {
+  color: var(--cold);
+  font-style: italic;
+}
+.msg--place {
+  color: var(--salt);
+  font-style: italic;
+  font-weight: 700;
+}
+
+/* Lateral: a sonda (profundidade) e o painel. */
+#side {
+  grid-area: side;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "sound hud"
+    "sound actions";
+  min-height: 0;
+  border-left: 3px double var(--line);
+  background: var(--seabed);
+}
+
+/* A sonda: uma linha de prumo com as dez descidas marcadas em braças.
+   O peso âmbar mostra onde você está; o que ficou para cima esfria. */
+.sound {
+  grid-area: sound;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--gap-4) 0 var(--gap-5);
+  border-right: 1px solid var(--line);
+}
+.sound::before {
+  content: "braças";
+  padding-right: 0.45rem;
+  text-align: right;
+  font-style: italic;
+  font-size: 0.6875rem;
+  line-height: 1;
+  color: var(--lead);
+}
+.sound li {
+  position: relative;
+  padding-right: 0.7rem;
+  text-align: right;
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--lead);
+}
+.sound li::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0.4rem;
+  height: 1px;
+  background: var(--line-strong);
+}
+.sound li.past {
+  color: var(--cold);
+}
+.sound li.past::after {
+  background: var(--cold);
+}
+.sound li.here {
+  color: var(--flame);
+  font-weight: 700;
+}
+.sound li.here::after {
+  right: -0.3rem;
+  top: calc(50% - 0.3rem);
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 3px var(--seabed);
+}
+
+#hud {
+  grid-area: hud;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+  min-height: 0;
+  padding: var(--gap-4);
+  overflow-y: auto;
+}
+.who .name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gap-3);
+}
+.who .name span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+.who .name small {
+  flex: none;
+  font-size: var(--text-sm);
+  color: var(--salt-dim);
+}
+/* A experiência: um fio sob o nome, que enche até o próximo nível. */
+.xp {
+  display: block;
+  height: 2px;
+  margin: 0.2rem 0 0.45rem;
+  background: var(--line);
+}
+.xp i {
+  display: block;
+  height: 100%;
+  background: var(--cold);
+}
+.who .where {
+  color: var(--salt-dim);
+  font-size: var(--text-sm);
+}
+.who .where em {
+  display: block;
+  color: var(--salt);
+  font-size: var(--text-lg);
+  line-height: 1.3;
+}
+
+.vitals {
+  display: grid;
+  gap: var(--gap-2);
+}
+.stat {
+  display: grid;
+  grid-template-columns: 5.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--gap-3);
+}
+.stat .label {
+  color: var(--salt-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat .num {
+  min-width: 3.2em;
+  text-align: right;
+  font-weight: 700;
+}
+#stat-sal .num,
+#stat-foco .pips {
+  grid-column: 2 / -1;
+}
+#stat-sal .num {
+  text-align: left;
+}
+#stat-sal .lvl {
+  display: none;
+}
+.bar {
+  display: block;
+  height: 0.55rem;
+  background: var(--abyss);
+  border: 1px solid var(--line);
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--coral);
+}
+#stat-hp.low .bar i {
+  background: var(--rust);
+}
+#stat-hp.low .num {
+  color: var(--rust);
+}
+#stat-lamp .bar i {
+  background: var(--amber);
+}
+#stat-lamp.out .num {
+  color: var(--lead);
+}
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.pips i {
+  width: 0.62rem;
+  height: 0.62rem;
+  border: 1.5px solid var(--lead);
+  border-radius: 50%;
+}
+.pips i.on {
+  background: var(--salt);
+  border-color: var(--salt);
+}
+#stat-foco .pips i.on {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-1) var(--gap-3);
+  min-height: 1.5em;
+  font-size: var(--text-sm);
+  color: var(--flame);
+}
+.badges .bad {
+  color: var(--rust);
+}
+.badges .dim {
+  color: var(--salt-dim);
+}
+
+/* O cinto, escrito como um rol de carga: tecla, sinal no mapa, nome, quantos. */
+.belt {
+  display: grid;
+}
+.belt button {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-2);
+  margin: 0 -0.3rem;
+  padding: 0.1rem 0.3rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.belt button:hover {
+  border-color: var(--amber);
+  background: var(--panel-raised);
+}
+.belt kbd {
+  font: inherit;
+  font-weight: 700;
+  color: var(--amber);
+}
+.belt .glyph {
+  width: 1em;
+  text-align: center;
+  font-weight: 700;
+}
+.belt .leader {
+  flex: 1;
+  align-self: flex-end;
+  height: 0.45em;
+  border-top: 1px dotted var(--line-strong);
+}
+.belt .count {
+  min-width: 1.3em;
+  text-align: right;
+  font-weight: 700;
+}
+.belt button.empty .name,
+.belt button.empty .count {
+  color: var(--lead);
+  font-weight: 400;
+}
+.belt button.empty .glyph {
+  opacity: 0.45;
+}
+
+.seen h2 {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--salt-dim);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--gap-1);
+  margin-bottom: var(--gap-1);
+}
+.seen li {
+  display: flex;
+  gap: var(--gap-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.seen li b {
+  flex: none;
+  width: 1em;
+  text-align: center;
+}
+.seen li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seen li small {
+  margin-left: auto;
+  padding-left: var(--gap-2);
+  color: var(--lead);
+  font-size: inherit;
+}
+.seen .none {
+  color: var(--lead);
+  font-style: italic;
+}
+.seen .alarm small {
+  color: var(--rust);
+  font-weight: 700;
+}
+
+/* Ações */
+#actions {
+  grid-area: actions;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--gap-1);
+  padding: var(--gap-3) var(--gap-4) var(--gap-4);
+  border-top: 1px solid var(--line);
+}
+.act {
+  grid-column: span 3;
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-2);
+  min-width: 0;
+  padding: 0.2rem 0.5rem;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.act:hover {
+  border-color: var(--amber);
+  background: var(--panel-raised);
+}
+.act kbd {
+  flex: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--amber);
+}
+.act span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.act.off {
+  color: var(--lead);
+  border-style: dashed;
+}
+.act.armed {
+  border-color: var(--amber);
+  color: var(--flame);
+}
+.act--third {
+  grid-column: span 2;
+}
+.act--touch,
+.act .short {
+  display: none;
+}
+
+/* Janela baixa: o painel aperta os espaços e o cinto vira uma fileira. */
+@media (min-width: 860px) and (max-height: 760px) {
+  #hud {
+    gap: var(--gap-2);
+    padding: var(--gap-3) var(--gap-4);
+  }
+  .vitals {
+    gap: var(--gap-1);
+  }
+  .belt {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--gap-1);
+  }
+  .belt button {
+    justify-content: center;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0.15rem 0;
+    border-color: var(--line);
+  }
+  .belt .name,
+  .belt .leader {
+    display: none;
+  }
+  .belt .count {
+    min-width: 0;
+  }
+  .belt button.empty {
+    border-style: dashed;
+  }
+  #actions {
+    padding: var(--gap-2) var(--gap-4) var(--gap-3);
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Telas estreitas ou baixas: estado em cima, mapa no meio, botões embaixo */
+
+@media (max-width: 859px), (max-height: 519px) {
+  #game {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "hud"
+      "stage"
+      "actions";
+  }
+  #side {
+    display: contents;
+  }
+  .sound,
+  .seen,
+  .belt,
+  .xp,
+  .who .name {
+    display: none;
+  }
+
+  /* O painel vira três linhas: lugar e sal; vida e foco; arma e lampião. */
+  #hud {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 0.15rem var(--gap-4);
+    align-items: center;
+    padding: 0.35rem 0.65rem 0.4rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--seabed);
+    font-size: var(--text-sm);
+    overflow: visible;
+  }
+  .vitals {
+    display: contents;
+  }
+  .who {
+    grid-area: 1 / 1;
+  }
+  .who .where {
+    color: var(--salt-dim);
+  }
+  .who .where em {
+    display: inline;
+    font-size: inherit;
+  }
+  #hud-fathoms {
+    white-space: nowrap;
+  }
+  #stat-sal {
+    grid-area: 1 / 2;
+  }
+  #stat-hp {
+    grid-area: 2 / 1;
+  }
+  #stat-foco {
+    grid-area: 2 / 2;
+  }
+  #stat-gun {
+    grid-area: 3 / 1;
+  }
+  #stat-lamp {
+    grid-area: 3 / 2;
+  }
+  .stat {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--gap-2);
+  }
+  .stat .num {
+    min-width: 0;
+  }
+  #stat-sal {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  #stat-sal .num {
+    grid-column: auto;
+  }
+  #stat-sal .lvl {
+    display: block;
+    text-align: right;
+    color: var(--salt-dim);
+    white-space: nowrap;
+  }
+  .badges {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+  .badges:empty {
+    display: none;
+  }
+
+  #log {
+    grid-area: stage;
+    align-self: end;
+    z-index: 2;
+    padding: 1.5rem 0.65rem 0.3rem;
+    border: 0;
+    background: linear-gradient(rgba(7, 24, 32, 0), rgba(7, 24, 32, 0.9) 42%);
+    font-size: var(--text-sm);
+    pointer-events: none;
+  }
+  #log-lines {
+    height: 4.5em;
+    margin-top: 0;
+  }
+  .look {
+    position: static;
+    max-width: none;
+    margin-bottom: 0.2rem;
+    background: none;
+    box-shadow: none;
+    text-shadow: 0 0 0.3rem var(--abyss), 0 0 0.3rem var(--abyss);
+  }
+
+  #actions {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1px;
+    padding: 0;
+    background: var(--line);
+  }
+  .act,
+  .act--third {
+    grid-column: auto;
+  }
+  .act {
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0.25rem 0.15rem;
+    background: var(--seabed);
+    border: 0;
+    border-radius: 0;
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+  .act kbd,
+  .act .long,
+  .act--desk {
+    display: none;
+  }
+  .act--touch {
+    display: flex;
+  }
+  .act .short {
+    display: inline;
+  }
+  .act.off {
+    color: var(--lead);
+  }
+  .act.armed {
+    background: var(--panel-raised);
+  }
+}
+
+/* Celular deitado: os botões vão para o lado, para sobrar altura ao mapa,
+   e o painel cabe em duas linhas. */
+@media (max-height: 519px) and (min-width: 560px) {
+  #game {
+    grid-template-columns: minmax(0, 1fr) 9.5rem;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "hud   hud"
+      "stage actions";
+  }
+  #actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    border-left: 1px solid var(--line);
+  }
+  .act {
+    min-height: 0;
+  }
+  #hud {
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+    gap: 0.1rem var(--gap-5);
+    padding: 0.25rem 0.65rem 0.3rem;
+  }
+  .who {
+    grid-area: 1 / 1 / auto / span 2;
+  }
+  #stat-sal {
+    grid-area: 1 / 3;
+  }
+  .badges {
+    grid-area: 1 / 4;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  #stat-hp {
+    grid-area: 2 / 1;
+  }
+  #stat-foco {
+    grid-area: 2 / 2;
+  }
+  #stat-gun {
+    grid-area: 2 / 3;
+  }
+  #stat-lamp {
+    grid-area: 2 / 4;
+  }
+  .bar {
+    min-width: 4.5rem;
+  }
+  #stat-lamp {
+    grid-template-columns: auto 6rem auto;
+    justify-content: start;
+  }
+  #log-lines {
+    height: 3em;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Janelas: páginas do diário, com margem de carta náutica */
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(var(--gap-3), env(safe-area-inset-top)) var(--gap-3) max(var(--gap-3), env(safe-area-inset-bottom));
+  background: rgba(3, 11, 16, 0.8);
+}
+/* O título e os botões de fechar ficam parados; o miolo rola. */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 38rem);
+  max-height: 100%;
+  padding: var(--gap-5);
+  background: var(--panel);
+  border: 3px double var(--line-strong);
+}
+.sheet--wide {
+  width: min(100%, 46rem);
+}
+.sheet:focus {
+  outline: none;
+}
+.sheet h2 {
+  flex: none;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  margin-bottom: var(--gap-3);
+}
+.sheet-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-right: calc(-1 * var(--gap-3));
+  padding-right: var(--gap-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.sheet h3 {
+  font-size: var(--text-md);
+  margin: var(--gap-4) 0 var(--gap-1);
+  color: var(--flame);
+}
+.sheet p {
+  max-width: 62ch;
+}
+.sheet p + p {
+  margin-top: var(--gap-3);
+}
+.sheet .lead-in {
+  color: var(--salt-dim);
+  margin-bottom: var(--gap-4);
+}
+.sheet .signature {
+  text-align: right;
+  font-style: italic;
+  color: var(--salt-dim);
+}
+.sheet .prose p {
+  font-size: var(--text-lg);
+  line-height: 1.55;
+}
+.sheet .prose p:first-child {
+  font-style: italic;
+  color: var(--flame);
+}
+.sheet-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin-top: var(--gap-4);
+}
+.sheet-scroll > .sheet-actions {
+  /* espaço para o contorno de foco não ser cortado pela rolagem */
+  padding: 2px;
+}
+.sheet-scroll > .sheet-actions:first-child {
+  margin-top: 0;
+}
+.sheet-actions--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.sheet-actions--row .btn {
+  width: auto;
+  flex: 1 1 10rem;
+}
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.purse {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap-4);
+  margin-bottom: var(--gap-3);
+  padding-bottom: var(--gap-2);
+  border-bottom: 1px solid var(--line);
+  color: var(--salt-dim);
+}
+.purse b {
+  color: var(--salt);
+}
+.notice {
+  min-height: 1.5em;
+  margin-top: var(--gap-3);
+  color: var(--flame);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.15rem var(--gap-4);
+}
+.facts dt {
+  color: var(--salt-dim);
+}
+.facts dd {
+  font-weight: 700;
+}
+.listing li {
+  padding: 0.2rem 0;
+}
+.listing li b,
+.listing li span {
+  display: block;
+}
+.listing li span {
+  max-width: 62ch;
+  color: var(--salt-dim);
+  font-size: var(--text-sm);
+}
+.listing .none {
+  color: var(--lead);
+  font-style: italic;
+}
+.keys {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.15rem var(--gap-4);
+}
+.keys dt {
+  color: var(--amber);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.1rem var(--gap-4);
+}
+.legend b {
+  display: inline-block;
+  width: 1.4em;
+  color: var(--flame);
+}
+.diary {
+  max-height: min(46vh, 24rem);
+  overflow-y: auto;
+  padding: var(--gap-1) var(--gap-2) var(--gap-1) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.sheet .diary p {
+  max-width: none;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.diary .turn {
+  display: inline-block;
+  min-width: 3.2em;
+  margin-right: var(--gap-2);
+  text-align: right;
+  color: var(--lead);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  padding: 2px;
+}
+.chips .btn {
+  width: auto;
+  padding: 0.3rem 0.65rem;
+  font-size: var(--text-sm);
+}
+.records {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.records th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--salt-dim);
+  border-bottom: 1px solid var(--line);
+}
+.records th,
+.records td {
+  padding: 0.2rem var(--gap-3) 0.2rem 0;
+  vertical-align: top;
+}
+.records td.num,
+.records th.num {
+  text-align: right;
+}
+.records tr.won td {
+  color: var(--flame);
+}
+.epitaph {
+  text-align: center;
+  margin-bottom: var(--gap-4);
+}
+.epitaph .glyph {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--amber);
+}
+.epitaph.dead .glyph {
+  color: var(--lead);
+}
+.epitaph p {
+  margin-inline: auto;
+}
+
+@media (max-width: 859px), (max-height: 519px) {
+  .sheet {
+    padding: var(--gap-4);
+  }
+  .sheet .prose p {
+    font-size: var(--text-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .banner.show {
+    animation: banner-still 2.8s steps(1) both;
+  }
+  @keyframes banner-still {
+    0%,
+    99% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "sal-e-chumbo",
+  "version": "0.1.0",
+  "description": "Roguelike de faroeste sombrio em ASCII, no leito de um mar que secou.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test",
+    "bot": "node tools/bot.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
