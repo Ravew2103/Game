@@ -136,16 +136,29 @@ function hairNape(c,p,L,cov) { const h=L.hair|0, col=HAIR_COLS[L.hc|0], hi=shade
   if (h===7) { cel(c,cov?`M-3 7C${-6+s} 14 ${-4+s} 22 ${s} ${28-g}C${4+s} 22 5 14 4 7Z`:`M-4 -12C${-9+s*.6} 0 ${-6+s} 14 ${s} ${25-g}C${6+s} 14 ${9+s*.6} 0 4 -12Z`,shade(col,.06),{s:2}); if (!cov) celE(c,0,-11.500,4.200,2.200,'#e2574c',{s:.7}); } }
 
 // ----- Rosto -----
+const HEAD=.88, HEADY=-44.5+10.8*(1-HEAD); // cabeça um pouco menor que o desenho original, presa pelo queixo
+// Olho: pálpebra em arco com cílio, íris encostada nela e quase nenhum branco em volta. inn: 1 no olho perto da orelha, -1 no de lá
+function eyeArt(c,p,ey,x,w,h,inn) {
+  const y=1.5, dk='#2a1820';
+  if (p.eyes==='b'||p.eyes==='h') { ln(c,p.eyes==='h'?`M${x-w} ${y+1}Q${x} ${y-1.8} ${x+w} ${y+1}`:`M${x-w} ${y+.4}Q${x} ${y+1.9} ${x+w} ${y+.4}`,dk,1.2); return; }
+  if (p.eyes==='x') { ln(c,inn>0?`M${x-w} ${y-1.5}L${x+w*.7} ${y+.3}L${x-w} ${y+2}`:`M${x+w} ${y-1.5}L${x-w*.7} ${y+.3}L${x+w} ${y+2}`,dk,1.2); return; }
+  // altura da pálpebra no canto junto ao nariz (ti) e no canto de fora (to); com raiva ela desce para o nariz
+  const ang=p.eyes==='a', ti=h*(ang?.1:.42), to=h*(ang?.62:.4), a=inn>0?to:ti, b=inn>0?ti:to, top=h*(ang?.78:1.02), l=x-w, r=x+w;
+  const lid=`M${l} ${y-a}C${l+w*.45} ${y-top*(inn>0?1.08:.8)} ${r-w*.45} ${y-top*(inn>0?.8:1.08)} ${r} ${y-b}`;
+  const ix=x+.3, iw=w*.72, E=(cy,rx,ry,k)=>{ c.fillStyle=k; c.beginPath(); c.ellipse(ix,cy,rx,ry,0,0,TAU); c.fill(); };
+  c.save(); c.clip(pth(lid+`C${r} ${y+h*.45} ${x+w*.55} ${y+h*.8} ${x} ${y+h*.8}C${x-w*.55} ${y+h*.8} ${l} ${y+h*.45} ${l} ${y-a}Z`)); c.fillStyle='#fffaf4'; c.fillRect(l-1,y-h*2,w*2+2,h*4);
+  E(y-.1,iw,h*.92,mix(ey,dk,.45)); E(y+h*.38,iw*.84,h*.48,shade(ey,.16)); E(y-h*.08,iw*.42,h*.39,mix(ey,dk,.85));
+  c.fillStyle='rgba(50,22,50,.3)'; c.translate(0,h*.3); c.fill(pth(lid+`L${r+2} ${y-h*3}L${l-2} ${y-h*3}Z`)); c.restore();
+  dot(c,ix-iw*.42,y-h*.2,.68,'#ffffff'); ln(c,lid,dk,1.15); ln(c,`M${inn>0?l:r} ${y-to}l${-inn*.75} -.35`,dk,.95);
+}
 function faceArt(c,p,L) {
-  const sk=SKINS[L.skin|0], ey=EYES[L.eye|0], br=mix(shade(HAIR_COLS[L.hc|0],-.4),'#2a1820',.3), dk='#2a1820';
-  cel(c,'M-11.400 -1.500C-11.600 -9 -6 -12.600 .6 -12.600C7.800 -12.600 12 -8 12 -1.800C12 4.600 8 10 3 10.800C-2.600 11.400 -11.200 6.600 -11.400 -1.500Z',sk,{s:1.700,h:0,in:q=>fil(q,'M-13 -3C-7 -9 8 -9.500 14 -3L14 -16L-14 -16Z','rgba(90,40,60,.28)')});
-  const ck=mix(sk,'#ff5560',.42); dot(c,-.6,5.400,2.300,ck,.7); dot(c,10,5.200,1.700,ck,.7);
-  const eye=(x,w,h)=>{ const y=1.300; if (p.eyes==='b'||p.eyes==='h') { ln(c,p.eyes==='h'?`M${x-w} ${y+1}Q${x} ${y-2.200} ${x+w} ${y+1}`:`M${x-w} ${y+.6}Q${x} ${y+2} ${x+w} ${y+.4}`,dk,1.400); return; } if (p.eyes==='x') { ln(c,x<5?`M${x-w} ${y-1.500}L${x+w*.7} ${y+.3}L${x-w} ${y+2.200}`:`M${x+w} ${y-1.500}L${x-w*.7} ${y+.3}L${x+w} ${y+2.200}`,dk,1.400); return; }
-    const E=(a,b,rx,ry,k)=>{ c.fillStyle=k; c.beginPath(); c.ellipse(a,b,rx,ry,0,0,TAU); c.fill(); }; E(x,y+.1,w+.35,h,'#ffffff'); E(x+.3,y+.35,w*.86,h*.9,mix(ey,dk,.62)); E(x+.3,y+h*.45,w*.66,h*.45,shade(ey,.12)); E(x+.3,y+h*.62,w*.4,h*.2,shade(ey,.5)); dot(c,x-.45,y-h*.36,.95,'#ffffff'); dot(c,x+1,y+h*.32,.45,'#ffffff',.9); ln(c,`M${x-w-.7} ${y-h*.3}C${x-w*.6} ${y-h*1.250} ${x+w*.7} ${y-h*1.250} ${x+w+.5} ${y-h*.5}`,dk,1.500); };
-  eye(2.200,2.100,3.400); eye(8.900,1.700,3.200);
-  if (p.eyes==='a') ln(c,'M-.6 -4L4.200 -2.500M11 -4L7.600 -2.600',br,1.500); else ln(c,'M-.2 -4.200Q2 -5.500 4.200 -4.500M7.600 -4.600Q9.300 -5.400 10.700 -4.300',br,1.200);
-  ln(c,'M6.400 4.300Q7 4.800 6.700 5.300',shade(sk,-.4),.8,.8);
-  if (p.mo===1) { cel(c,'M4 6.600Q5.900 5.900 7.800 6.500Q7.600 9.600 5.900 9.500Q4.300 9.500 4 6.600Z','#8a2b38',{s:0,h:0,lw:.7,line:'#4a1620'}); dot(c,6,8.700,.9,'#ff8f8f'); } else if (p.mo===2) { cel(c,'M4 6.600L8 6.300L7.700 8.400L4.300 8.600Z','#ffffff',{s:0,h:0,lw:.8,line:'#4a1620'}); } else ln(c,'M4.200 6.800Q6 8.300 7.800 6.600','#6b2a30',1.100);
+  const sk=SKINS[L.skin|0], ey=EYES[L.eye|0], br=mix(shade(HAIR_COLS[L.hc|0],-.4),'#2a1820',.3), ang=p.eyes==='a';
+  cel(c,'M-11.400 -1.500C-11.600 -9 -6 -12.600 .6 -12.600C7.800 -12.600 12 -8 12 -1.800C12 3.600 8.800 8.600 4.200 10.700C-1.600 11 -11.200 6.200 -11.400 -1.500Z',sk,{s:1.7,h:0,in:q=>fil(q,'M-13 -3C-7 -9 8 -9.500 14 -3L14 -16L-14 -16Z','rgba(90,40,60,.24)')});
+  c.save(); c.globalAlpha*=.45; c.fillStyle=mix(sk,'#ff6a60',.4); for (const [x,r] of [[-.8,2.1],[10.2,1.4]]) { c.beginPath(); c.ellipse(x,5.6,r,r*.6,0,0,TAU); c.fill(); } c.restore();
+  eyeArt(c,p,ey,2.2,2.15,3.05,1); eyeArt(c,p,ey,8.9,1.75,2.95,-1);
+  if (ang) ln(c,'M-.4 -3.700L4 -2.300M11 -3.600L7.700 -2.300',br,1.1); else ln(c,'M.1 -3.600Q2 -4.700 4 -4M7.700 -4Q9.300 -4.600 10.600 -3.700',br,.95);
+  ln(c,'M6.500 4.300L6.900 5',shade(sk,-.35),.7,.7);
+  if (p.mo===1) cel(c,'M4.600 6.800Q6 6.300 7.400 6.700Q7.200 9.100 5.900 9Q4.700 9 4.600 6.800Z','#8a2b38',{s:0,h:0,lw:.6,line:'#4a1620'}); else if (p.mo===2) cel(c,'M4.400 6.900L7.600 6.600L7.300 8.200L4.700 8.400Z','#ffffff',{s:0,h:0,lw:.7,line:'#4a1620'}); else ln(c,ang?'M4.800 7.400L7.200 7.200':'M4.900 7.100Q6.100 7.900 7.300 6.900','#6b2a30',.9);
 }
 
 // ----- Chapéus de cada classe -----
@@ -218,15 +231,15 @@ function drawBody(c,h,p) {
   const hand=()=>{ if (w) { const H=isRanged(w)?p.hf:p.hn; celE(c,H[0],H[1],2.700,2.700,arm3[2],{s:.9,h:.6}); } };
   const legs=()=>{ if (p.sit) return; for (const far of [true,false]) { const x=far?(b?-3.600:3.800):(b?3.800:-3.200), f=far?p.lf2:p.ln, fx=f[0], fy=-f[1]-(far&&!b?.8:0), k=ik(x+p.dx*.5,hipY,fx,fy-3.200,8.200,8.200,b?-.35:-1), pc=far?mix(shade(F.pants,-.2),'#3a1f5a',.12):F.pants, bc=far?mix(shade(F.boots,-.2),'#3a1f5a',.12):F.boots, m=[lerp(k[0],fx,.25),lerp(k[1],fy-3,.25)];
       limb(c,[[x+p.dx*.5,hipY],k,m],5.600,pc); limb(c,[m,[fx,fy-3]],5.200,bc,{cap:'butt'}); inT(c,fx,fy,0,1,1,q=>cel(q,b?'M-3 -4.500L3 -4.500C4 -3 4.200 -1 4 .6L-4 .6C-4.200 -1 -4 -3 -3 -4.500Z':'M-3 -5L2.800 -5C3.600 -3.600 7.600 -3.400 8 -.6L7.800 .8L-3.400 .8C-3.800 -1.500 -3.600 -3.500 -3 -5Z',bc,{s:1.200})); ln(c,b?`M${fx-3.800} ${fy+.3}L${fx+3.800} ${fy+.3}`:`M${fx-3} ${fy+.4}L${fx+7.400} ${fy+.4}`,shade(bc,-.5),1.200); const cu=far?shade(F.cuff,-.2):F.cuff; const a=Math.atan2(fy-3-m[1],fx-m[0])-Math.PI/2; inT(c,m[0],m[1],a,1,1,q=>celR(q,-3.300,-1.500,6.600,3.200,1.200,cu,{s:.8,h:.6})); } };
-  const headF=()=>{ inT(c,1.500,-44.500,p.lean*-.55,1,1,q=>{ faceArt(q,p,h); hairFront(q,p,h,cov); if (h.head!=null) HEADS[h.head](q,'f',p); else if (CHAT[hatK]) CHAT[hatK](q,'f',p); }); };
+  const headF=()=>{ inT(c,1.500,HEADY,p.lean*-.55,HEAD,HEAD,q=>{ faceArt(q,p,h); hairFront(q,p,h,cov); if (h.head!=null) HEADS[h.head](q,'f',p); else if (CHAT[hatK]) CHAT[hatK](q,'f',p); }); };
   const neck=()=>celR(c,-1.600,-37.500,5.600,5,1.500,shade(sk,-.14),{s:1,h:0});
   if (!b) {
-    tors(()=>{ if (cape) capeArt(c,p,'f',cape,cape.len||27); if (BACK[h.cls]&&!(h.cape!=null&&h.cls!=='astronomo'&&h.cls!=='oraculo')) BACK[h.cls](c,p,'f'); inT(c,1.500,-44.500,p.lean*-.55,1,1,q=>hairBack(q,p,h,cov)); A(7,-31,p.hf,true,1); if (isRanged(w)) weapon(); });
+    tors(()=>{ if (cape) capeArt(c,p,'f',cape,cape.len||27); if (BACK[h.cls]&&!(h.cape!=null&&h.cls!=='astronomo'&&h.cls!=='oraculo')) BACK[h.cls](c,p,'f'); inT(c,1.500,HEADY,p.lean*-.55,HEAD,HEAD,q=>hairBack(q,p,h,cov)); A(7,-31,p.hf,true,1); if (isRanged(w)) weapon(); });
     legs(); c.save(); c.translate(p.dx*.6,p.dy); tors2(); c.restore();
     tors(()=>{ neck(); }); c.save(); c.translate(p.dx,p.dy); c.translate(0,-19); c.rotate(p.lean); c.translate(0,19); (BODY_ART[h.cls]||BODY_ART.aprendiz)(c,p,'f'); if (isRanged(w)) hand(); if (h.cls==='guarda'||h.cls==='solar') inT(c,p.hf[0]+1,p.hf[1]+1,.12,1,1,q=>shieldArt(q,h.cls)); headF(); if (!isRanged(w)) weapon(); A(-6.300,-31,p.hn,false,1); c.restore();
   } else {
     tors(()=>{ if (isRanged(w)) weapon(); A(-7,-31,p.hf,true,1); if (h.cls==='guarda'||h.cls==='solar') inT(c,p.hf[0]-2,p.hf[1]+1,-.1,.8,1,q=>shieldArt(q,h.cls)); if (!isRanged(w)&&p.hn[1]<-33) { weapon(); A(6.800,-31,p.hn,false,-1); } }); legs();
-    tors(()=>{ (BODY_ART[h.cls]||BODY_ART.aprendiz)(c,p,'b'); if (isRanged(w)||p.hn[1]>=-33) { if (!isRanged(w)) weapon(); A(6.800,-31,p.hn,false,-1); } if (cape) capeArt(c,p,'b',cape,cape.len||27); if (BACK[h.cls]&&!(h.cape!=null&&h.cls!=='astronomo'&&h.cls!=='oraculo')) BACK[h.cls](c,p,'b'); inT(c,0,-44.500,p.lean*-.5,1,1,q=>{ celE(q,10,2.500,2.600,3.600,sk,{s:.8}); hairNape(q,p,h,cov); if (h.head!=null) HEADS[h.head](q,'b',p); else if (CHAT[hatK]&&h.cls!=='mestra') CHAT[hatK](q,'b',p); }); });
+    tors(()=>{ (BODY_ART[h.cls]||BODY_ART.aprendiz)(c,p,'b'); if (isRanged(w)||p.hn[1]>=-33) { if (!isRanged(w)) weapon(); A(6.800,-31,p.hn,false,-1); } if (cape) capeArt(c,p,'b',cape,cape.len||27); if (BACK[h.cls]&&!(h.cape!=null&&h.cls!=='astronomo'&&h.cls!=='oraculo')) BACK[h.cls](c,p,'b'); inT(c,0,HEADY,p.lean*-.5,HEAD,HEAD,q=>{ celE(q,10,2.500,2.600,3.600,sk,{s:.8}); hairNape(q,p,h,cov); if (h.head!=null) HEADS[h.head](q,'b',p); else if (CHAT[hatK]&&h.cls!=='mestra') CHAT[hatK](q,'b',p); }); });
   }
   if (p.sit) c.restore();
   function tors2() {}
