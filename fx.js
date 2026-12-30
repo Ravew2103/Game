@@ -4,9 +4,11 @@ let freeze=0, slowT=0, trauma=0, punch=0, kickX=0, kickY=0, flashA=0, flashC='#f
 
 const eOut = k => 1-(1-k)**3;
 const hitstop = t => { freeze=Math.max(freeze,t); };                                   // congela a ação por um instante
-const quake = (a,dx=0,dy=0) => { trauma=Math.min(1,trauma+a); kickX+=dx*a*16; kickY+=dy*a*16; }; // tremor, com empurrão na direção do golpe
-const flash = (a,col='#ffffff') => { if (a>flashA) { flashA=a; flashC=col; } };
+const calmo = !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches===true); // quem pede menos movimento não recebe tremor nem clarão
+const quake = (a,dx=0,dy=0) => { if (calmo) return; trauma=Math.min(1,trauma+a); kickX+=dx*a*16; kickY+=dy*a*16; }; // tremor, com empurrão na direção do golpe
+const flash = (a,col='#ffffff') => { if (calmo) return; if (a>flashA) { flashA=a; flashC=col; } };
 
+const mapaClaro = () => !!G&&(G.T.id==='pico'||G.T.id==='costa'); // neve e areia: os efeitos ganham um traço escuro
 const FXU = new Set(['ring','crack','scorch','glyph','shock','puddle']); // estes ficam no chão, embaixo dos personagens
 function fx(type,o) { const L=FXU.has(type)?fxU:fxO; if (L.length<150) L.push({type,t:0,d:.3,...o}); }
 
@@ -34,7 +36,7 @@ const FXD = {
   cut(c,f,k) { const L=f.l*(.45+.55*eOut(Math.min(1,k*3))), w=f.w*Math.pow(1-k,1.3); c.save(); c.translate(f.x,f.y); c.rotate(f.a);
     for (const [m,col] of [[1.9,f.col],[1,'#ffffff']]) { c.beginPath(); c.moveTo(-L/2,0); c.quadraticCurveTo(0,-w*m,L/2,0); c.quadraticCurveTo(0,w*m,-L/2,0); c.fillStyle=col; c.fill(); } c.restore(); },
   spark(c,f,k) { const r=f.r*(k<.2?.45+k*2.75:1-(k-.2)*.55); c.save(); c.translate(f.x,f.y); c.globalCompositeOperation='lighter'; glow(c,0,0,r*1.5,f.col,.8*(1-k)); c.globalCompositeOperation='source-over'; c.rotate(f.a||0); c.globalAlpha=1-k*k; burstStar(c,f.n||6,r,r*.26,f.col); burstStar(c,f.n||6,r*.64,r*.2,'#ffffff'); c.restore(); },
-  ring(c,f,k) { const r=f.r*eOut(k); c.globalAlpha=1-k; c.beginPath(); c.ellipse(f.x,f.y,r,r*.62,0,0,TAU); c.lineWidth=(f.w||10)*(1-k)+1; c.strokeStyle=f.col; c.stroke(); c.lineWidth=(f.w||10)*.4*(1-k)+.5; c.strokeStyle='#ffffff'; c.stroke(); c.globalAlpha=1; },
+  ring(c,f,k) { const r=f.r*eOut(k); c.globalAlpha=1-k; c.beginPath(); c.ellipse(f.x,f.y,r,r*.62,0,0,TAU); if (mapaClaro()) { c.lineWidth=(f.w||10)*(1-k)+4.5; c.strokeStyle='rgba(52,34,84,.55)'; c.stroke(); } c.lineWidth=(f.w||10)*(1-k)+1; c.strokeStyle=f.col; c.stroke(); c.lineWidth=(f.w||10)*.4*(1-k)+.5; c.strokeStyle='#ffffff'; c.stroke(); c.globalAlpha=1; },
   shock(c,f,k) { c.globalCompositeOperation='lighter'; glow(c,f.x,f.y,f.r*(.5+.7*eOut(k)),f.col,(1-k)*.9,.62); c.globalCompositeOperation='source-over'; },
   crack(c,f,k) { const g=Math.min(1,k*9), al=k<.6?1:1-(k-.6)/.4; c.save(); c.translate(f.x,f.y); c.scale(g,g*.6); c.globalAlpha=al; for (const l of f.ls) { poll(c,l,f.w||5,'rgba(48,28,36,.75)'); if (f.hot) poll(c,l,(f.w||5)*.45,f.hot); } c.restore(); },
   scorch(c,f,k) { c.globalAlpha=(1-k)*.55; ell(c,f.x,f.y,f.r,f.r*.6,'#2e1c22',null); c.globalAlpha=1; if (k<.5) { c.globalCompositeOperation='lighter'; glow(c,f.x,f.y,f.r*.9,f.col||'#ff7a2e',.6*(1-k*2),.6); c.globalCompositeOperation='source-over'; } },
@@ -57,7 +59,7 @@ const FXD = {
   falcon(c,f,k) { const e=k*k, x=lerp(f.x0,f.x,e), y=lerp(f.y0,f.y,e); c.save(); c.globalCompositeOperation='lighter'; for (let i=1;i<8;i++) glow(c,lerp(x,f.x0,i*.05),lerp(y,f.y0,i*.05),24-i*2,'#7ff0d8',.45-i*.05); c.restore(); c.save(); c.translate(x,y); if (f.x<f.x0) c.scale(-1,1); c.rotate(.75); c.scale(1.7,1.7); falconArt(c,f.t*2.4); c.restore(); },
 };
 function glyphRing(c,x,y,r,col,al,spin) { // círculo mágico no chão
-  c.save(); c.translate(x,y); c.scale(1,.6); c.globalCompositeOperation='lighter'; glow(c,0,0,r*1.2,col,al*.5); c.globalAlpha=al; c.strokeStyle=col; c.lineWidth=2.4; c.beginPath(); c.arc(0,0,r,0,TAU); c.stroke(); c.lineWidth=1.3; c.beginPath(); c.arc(0,0,r*.84,0,TAU); c.stroke(); c.rotate(spin); c.beginPath(); for (let q=0;q<2;q++) for (let i=0;i<4;i++) { const a=i*TAU/3+q*Math.PI; i?c.lineTo(Math.cos(a)*r*.84,Math.sin(a)*r*.84):c.moveTo(Math.cos(a)*r*.84,Math.sin(a)*r*.84); } c.stroke(); for (let i=0;i<10;i++) { const a=-spin*2+i*TAU/10; c.beginPath(); c.arc(Math.cos(a)*r*.92,Math.sin(a)*r*.92,r*.035+1,0,TAU); c.fillStyle='#ffffff'; c.fill(); } c.restore();
+  c.save(); c.translate(x,y); c.scale(1,.6); if (mapaClaro()) { c.globalAlpha=al*.6; c.strokeStyle='#3a2560'; c.lineWidth=6; c.beginPath(); c.arc(0,0,r,0,TAU); c.stroke(); col=shade(col,-.25); } else c.globalCompositeOperation='lighter'; glow(c,0,0,r*1.2,col,al*.5); c.globalAlpha=al; c.strokeStyle=col; c.lineWidth=2.4; c.beginPath(); c.arc(0,0,r,0,TAU); c.stroke(); c.lineWidth=1.3; c.beginPath(); c.arc(0,0,r*.84,0,TAU); c.stroke(); c.rotate(spin); c.beginPath(); for (let q=0;q<2;q++) for (let i=0;i<4;i++) { const a=i*TAU/3+q*Math.PI; i?c.lineTo(Math.cos(a)*r*.84,Math.sin(a)*r*.84):c.moveTo(Math.cos(a)*r*.84,Math.sin(a)*r*.84); } c.stroke(); for (let i=0;i<10;i++) { const a=-spin*2+i*TAU/10; c.beginPath(); c.arc(Math.cos(a)*r*.92,Math.sin(a)*r*.92,r*.035+1,0,TAU); c.fillStyle='#ffffff'; c.fill(); } c.restore();
 }
 
 // ----- Partículas: k = forma -----

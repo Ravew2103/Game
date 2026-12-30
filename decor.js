@@ -125,7 +125,7 @@ function house(c,v) {
 }
 // Partes animadas prontas em cache (pás do moinho, engrenagens)
 function partImg(k,w,h,ox,oy,f) { return frame2('X'+k+frameScale,()=>bake(w,h,ox,oy,Math.min(frameScale,2.400),f,{k:.6})); }
-function decImg(t,v) { const q=DEC[t], n=v%(q.n||1), [w,h,ox,oy]=q.dim; return frame2('D'+t+n+frameScale,()=>{ LW=2; return bake(w,h,ox,oy,Math.min(frameScale,2.600),c=>q.f(c,n),{box:[-w*.34,-q.h,w*.34,6],line:q.h>90?1.300:q.ink?.7:1,rim:q.h>90?1.500:1,ink:q.ink}); }); }
+function decImg(t,v) { const q=DEC[t], n=v%(q.n||1), [w,h,ox,oy]=q.dim; const caca=G&&G.T.id!=='vila'; return frame2('D'+t+n+(caca?G.T.id:'')+frameScale,()=>{ LW=2; const im=bake(w,h,ox,oy,Math.min(frameScale,2.600),c=>q.f(c,n),{box:[-w*.34,-q.h,w*.34,6],line:q.h>90?1.300:q.ink?.7:1,rim:q.h>90?1.500:1,ink:q.ink}); if (caca) { const c=im.getContext('2d'); c.globalCompositeOperation='source-atop'; c.globalAlpha=.24; c.fillStyle=mix(G.T.pal[0],'#8a8496',.45); c.fillRect(0,0,im.width,im.height); } return im; }); } // nos mapas de caça o cenário recua um pouco, para herói e monstros saltarem aos olhos
 
 // ===== Bichos e vida do cenário =====
 const CRIT_ART = {

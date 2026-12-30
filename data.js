@@ -11,7 +11,7 @@ const BEATS = { fogo:'terra', terra:'vento', vento:'agua', agua:'fogo' };
 function elMult(a, d) {
   if (a === 'neutro') return 1;
   if (a === d) return .5;
-  if (BEATS[a] === d) return 1.5;
+  if (BEATS[a] === d) return 1.75;
   if (BEATS[d] === a) return .75;
   if ((a === 'sagrado' && d === 'sombra') || (a === 'sombra' && d === 'sagrado')) return 1.6;
   return 1;
@@ -69,7 +69,7 @@ const CLASSES = {
     sk:[ sk('luz','Luz Suave','heal',{m:18,ml:6,sp:12,cd:4,cast:.3}), sk('centelha','Centelha Sagrada','bolt',{m:210,ml:34,mag:1,el:'sagrado',sp:9,cd:1.5,cast:.4}), sk('bencao','Bênção','buff',{b:{str:3,int:3,dex:3},dur:60,sp:18,cd:20}), sk('fe','Fé Serena','pas',{b:{regen:18,spP:4,hpP:2}}) ] },
   // --- 2ª evolução
   solar: { n:'Cavaleiro Solar', tier:2, from:'guarda', weap:['espada'], hp:1.8, sp:1, col:['#e9b13a','#fff4d6'], hat:'sunhelm', rec:{vit:4,str:4,int:1}, d:'Armadura dourada e golpes sagrados. Protege e julga.',
-    sk:[ sk('lsol','Lança do Sol','bolt',{m:340,ml:52,el:'sagrado',sp:16,cd:2}), sk('radiante','Escudo Radiante','buff',{b:{res:5,def:8},dur:45,sp:25,cd:25}), sk('julga','Julgamento','area',{m:360,ml:62,r:125,el:'sagrado',sp:32,cd:6,cast:.5,st:['stun',40,1.8]}), sk('jura','Juramento','pas',{b:{defP:4,atkP:3,d_sombra:5}}) ] },
+    sk:[ sk('lsol','Lança do Sol','bolt',{m:430,ml:66,el:'sagrado',sp:16,cd:2}), sk('radiante','Escudo Radiante','buff',{b:{res:5,def:8},dur:45,sp:25,cd:25}), sk('julga','Julgamento','area',{m:360,ml:62,r:125,el:'sagrado',sp:32,cd:6,cast:.5,st:['stun',40,1.8]}), sk('jura','Juramento','pas',{b:{defP:4,atkP:3,d_sombra:5}}) ] },
   urso: { n:'Urso Rubro', tier:2, from:'guarda', weap:['espada'], hp:1.6, sp:.8, col:['#8e2f2b','#5b3a2c'], hat:'bear', rec:{str:5,agi:3,vit:1}, d:'Força bruta. Quanto mais perto do inimigo, melhor.',
     sk:[ sk('sangra','Talho Sangrento','hit',{m:130,ml:22,hits:3,sp:15,cd:1.8,leech:12}), sk('furia','Fúria Rubra','buff',{b:{atkP:7,aspdP:5,spd:3},dur:30,sp:28,cd:35}), sk('terremoto','Terremoto','nova',{m:330,ml:58,r:145,el:'terra',sp:30,cd:5.5,st:['stun',35,1.5]}), sk('pele','Pele de Urso','pas',{b:{hpP:3,atkP:3,p_stun:1}}) ] },
   tempestario: { n:'Tempestário', tier:2, from:'arcanista', weap:['cajado'], hp:1.15, sp:2, col:['#2c7f9e','#bfe9ef'], hat:'storm', rec:{int:5,dex:4}, d:'Cobre o mapa com fogo, gelo e raio.',
@@ -77,7 +77,7 @@ const CLASSES = {
   astronomo: { n:'Astrônomo', tier:2, from:'arcanista', weap:['cajado'], hp:1.15, sp:1.8, col:['#35306f','#f2cf63'], hat:'star', rec:{int:5,luk:2,dex:2}, d:'Lê as estrelas e derruba algumas na cabeça dos outros.',
     sk:[ sk('cadente','Estrela Cadente','bolt',{m:420,ml:68,mag:1,el:'sagrado',sp:22,cd:2.2,cast:.7}), sk('constel','Constelação','buff',{b:{matkP:6,cdP:4,crit:3},dur:45,sp:30,cd:30}), sk('buraco','Buraco Negro','ground',{m:105,ml:19,r:135,dur:4.5,mag:1,el:'sombra',sp:42,cd:9,cast:1,pull:1,st:['slow',100,1]}), sk('orbita','Órbita Estável','pas',{b:{spP:5,matkP:3,critD:6}}) ] },
   falcoeiro: { n:'Falcoeiro', tier:2, from:'batedor', weap:['arco'], hp:1.3, sp:1.1, col:['#8a5a2c','#cfe0a0'], hat:'falcon', rec:{dex:5,luk:3,agi:2}, d:'Um tiro, um crítico, um falcão feliz.', pet:1,
-    sk:[ sk('mergulho','Mergulho do Falcão','bolt',{m:360,ml:60,el:'vento',sp:18,cd:2,crit:15}), sk('marcado','Alvo Marcado','buff',{b:{crit:5,critD:10,hit:5},dur:40,sp:22,cd:25}), sk('perfura','Flecha Perfurante','area',{m:330,ml:55,r:120,sp:26,cd:4,cast:.3,crit:10}), sk('laco','Laço com o Falcão','pas',{b:{crit:2,atkP:3,luk:1}}) ] },
+    sk:[ sk('mergulho','Mergulho do Falcão','bolt',{m:300,ml:48,el:'vento',sp:18,cd:2,crit:15}), sk('marcado','Alvo Marcado','buff',{b:{crit:5,critD:10,hit:5},dur:40,sp:22,cd:25}), sk('perfura','Flecha Perfurante','area',{m:330,ml:55,r:120,sp:26,cd:4,cast:.3,crit:10}), sk('laco','Laço com o Falcão','pas',{b:{crit:2,atkP:3,luk:1}}) ] },
   trovador: { n:'Trovador', tier:2, from:'batedor', weap:['arco'], hp:1.35, sp:1.4, col:['#d0588a','#ffe3a8'], hat:'bard', rec:{dex:4,agi:4,int:2}, d:'Luta no ritmo. As canções fortalecem tudo ao redor.',
     sk:[ sk('acorde','Acorde Cortante','area',{m:230,ml:38,r:120,el:'vento',sp:18,cd:2.4}), sk('balada','Balada Heroica','buff',{b:{all:3,atkP:4,aspdP:4},dur:60,sp:32,cd:30}), sk('ninar','Canção de Ninar','nova',{m:180,ml:35,r:155,sp:24,cd:7,st:['stun',70,2.5]}), sk('ouvido','Ouvido Absoluto','pas',{b:{aspdP:3,spP:5,regen:10}}) ] },
   sombra: { n:'Sombra', tier:2, from:'gatuno', weap:['adaga'], hp:1.4, sp:1, col:['#2f2a44','#c23a5c'], hat:'mask', rec:{agi:4,str:4,luk:3}, d:'Aparece nas costas do alvo. O resto é crítico.',
@@ -85,13 +85,16 @@ const CLASSES = {
   boticario: { n:'Boticário', tier:2, from:'gatuno', weap:['adaga'], hp:1.3, sp:1.3, col:['#5f8f3c','#f3d25c'], hat:'goggles', rec:{str:3,int:2,vit:3,agi:2}, d:'Frascos, bombas e poções que curam o dobro.',
     sk:[ sk('frasco','Frasco de Veneno','ground',{m:85,ml:15,r:115,dur:6,el:'terra',sp:22,cd:6,st:['poison',90,5]}), sk('tonico','Tônico Rubro','buff',{b:{atkP:6,leech:1.5,regen:20},dur:40,sp:24,cd:28}), sk('bomba','Bomba Instável','area',{m:370,ml:64,r:130,el:'fogo',sp:28,cd:4.5,st:['burn',50,4]}), sk('maos','Mãos de Boticário','pas',{b:{pot:20,atkP:3,p_poison:3}}) ] },
   oraculo: { n:'Oráculo', tier:2, from:'devoto', weap:['maca'], hp:1.25, sp:1.9, col:['#ffffff','#7fb6e6'], hat:'halo', rec:{int:5,vit:2,dex:3}, d:'Santuários que curam você e queimam o mal.',
-    sk:[ sk('coluna','Coluna de Luz','area',{m:310,ml:54,r:115,mag:1,el:'sagrado',sp:24,cd:3,cast:.7}), sk('santuario','Santuário','ground',{m:80,ml:14,r:130,dur:6,mag:1,el:'sagrado',sp:36,cd:9,self:1,healz:2}), sk('graca','Graça','buff',{b:{hpP:5,def:5,matkP:5,regen:20},dur:60,sp:36,cd:30}), sk('voz','Voz do Alto','pas',{b:{matkP:4,castP:6,d_sombra:4}}) ] },
+    sk:[ sk('coluna','Coluna de Luz','area',{m:380,ml:66,r:115,mag:1,el:'sagrado',sp:24,cd:3,cast:.7}), sk('santuario','Santuário','ground',{m:80,ml:14,r:130,dur:6,mag:1,el:'sagrado',sp:36,cd:9,self:1,healz:2}), sk('graca','Graça','buff',{b:{hpP:5,def:5,matkP:5,regen:20},dur:60,sp:36,cd:30}), sk('voz','Voz do Alto','pas',{b:{matkP:4,castP:6,d_sombra:4}}) ] },
   sineiro: { n:'Monge do Sino', tier:2, from:'devoto', weap:['maca'], hp:1.6, sp:1.2, col:['#d9762b','#fbe7c0'], hat:'monk', rec:{str:5,agi:3,vit:2}, d:'Acorda monstros a golpes de sino. Pacífico até aí.',
-    sk:[ sk('combo','Combo do Sino','hit',{m:115,ml:20,hits:4,el:'sagrado',sp:18,cd:2}), sk('bronze','Corpo de Bronze','buff',{b:{def:7,atkP:6,aspdP:3},dur:45,sp:26,cd:28}), sk('onda','Onda do Sino','nova',{m:320,ml:56,r:140,el:'sagrado',sp:28,cd:5,st:['stun',45,1.6]}), sk('discip','Disciplina','pas',{b:{atkP:4,aspdP:2,flee:2}}) ] },
+    sk:[ sk('combo','Combo do Sino','hit',{m:128,ml:23,hits:4,el:'sagrado',sp:18,cd:2}), sk('bronze','Corpo de Bronze','buff',{b:{def:7,atkP:6,aspdP:3},dur:45,sp:26,cd:28}), sk('onda','Onda do Sino','nova',{m:320,ml:56,r:140,el:'sagrado',sp:28,cd:5,st:['stun',45,1.6]}), sk('discip','Disciplina','pas',{b:{atkP:4,aspdP:2,flee:2}}) ] },
 };
+// Habilidades da 2ª evolução vão até o nível 10. Não há pontos para tudo: é preciso escolher.
+for (const C of Object.values(CLASSES)) if (C.tier===2) for (const id of C.sk) SK[id].max = 10;
+const skEff = l => l<=5 ? l : 5+(l-5)*.6; // do 6 em diante cada nível rende menos
 const JOB_CAP = [10, 25, 30], JOB_CHANGE = [10, 20], MAX_LV = 50;
 const xpNeed = l => Math.floor(20*Math.pow(l,1.9)+12);
-const jobNeed = (tier,j) => Math.floor([18*Math.pow(j,1.5)+6, 37*Math.pow(j,1.8)+40, 95*Math.pow(j,1.6)+600][tier]);
+const jobNeed = (tier,j) => Math.floor([18*Math.pow(j,1.5)+6, 26*Math.pow(j,1.8)+40, 95*Math.pow(j,1.6)+600][tier]);
 const statCost = v => 1 + Math.floor((v-1)/15);
 const pointsAt = l => 3 + Math.floor(l/5);
 
@@ -117,6 +120,12 @@ const ARMORS = {
   botas:{names:['Tamancos','Botas de Trilha','Sandálias de Maré','Botas de Mola','Botas de Neve'],b:t=>({def:[2,4,7,11,16][t],spd:2+t*2,agi:t})},
   amuleto:{names:['Trevo Seco','Anel de Resina','Pérola Torta','Relógio de Bolso','Floco Eterno'],b:t=>({luk:1+t*2,spP:2+t*3,str:t,int:t})} };
 for (const [s,o] of Object.entries(ARMORS)) o.names.forEach((n,t) => { ITEMS[s+t] = { id:s+t, n, slot:s, t, b:o.b(t), price:Math.round(TIER_PRICE[t]*.7) }; });
+// ----- Raridade: bônus sorteados que vêm com a peça. [mínimo, máximo] no nível de equipamento mais alto -----
+const RAR = [{n:'Comum',c:'#a8988a',k:0},{n:'Incomum',c:'#4f9f52',k:1},{n:'Raro',c:'#2f7fd0',k:2},{n:'Lendário',c:'#e08a1e',k:3}];
+const AFIXOS = {
+  arma:{atkP:[4,10],matkP:[4,10],crit:[3,8],critD:[8,22],aspdP:[3,8],boss:[6,16],leech:[1,3],cdP:[4,10],hit:[6,16]},
+  resto:{hpP:[4,10],spP:[5,14],def:[5,14],flee:[4,12],regen:[12,34],crit:[2,5],cdP:[3,7],spd:[2,6],dropP:[5,14],xpP:[4,10],pot:[8,22],str:[2,6],agi:[2,6],vit:[2,6],int:[2,6],dex:[2,6],luk:[2,6]} };
+function sorteiaBonus(slot,t,q) { const L=AFIXOS[slot==='arma'?'arma':'resto'], ks=Object.keys(L), x={}, f=.45+t*.1375; for (let i=0;i<RAR[q].k;i++) { const k=ks.splice(Math.random()*ks.length|0,1)[0], [a,b]=L[k]; x[k]=Math.max(1,Math.round((a+Math.random()*(b-a))*f*(q===3?1.15:1))); } return x; }
 const REFINE_RATE = [100,100,100,100,75,60,45,35,25,15], refineCost = (it,r) => Math.round((40+TIER_PRICE[it.t]*.12)*(r+1));
 
 const USE = {
@@ -142,7 +151,7 @@ const MOBS = {
   lencol:{n:'Lençol Assustado',lv:36,el:'sombra',hm:1.1,am:1.15,sp:64,ag:1,junk:['Retalho Gelado',72],card:{s:'capa',b:{leech:3,flee:8}}},
   cuco:{n:'Cuco Colossal',lv:40,el:'vento',boss:1,sp:48,rg:200,min:'engrenato',junk:['Mola Mestra',3200],card:{s:'amuleto',b:{cdP:15,aspdP:10,all:3}}},
   pinguim:{n:'Pinguim Cachecol',lv:40,el:'agua',hm:1.2,am:1.05,sp:60,junk:['Novelo Gelado',84],card:{s:'botas',b:{spd:8,vit:5,hpP:5}}},
-  raposa:{n:'Raposa de Geada',lv:43,el:'agua',hm:1,am:1.3,sp:88,ag:1,junk:['Pelo Cintilante',92],card:{s:'arma',b:{crit:7,critD:20}}},
+  raposa:{n:'Raposa de Geada',lv:43,el:'vento',hm:1,am:1.3,sp:88,ag:1,junk:['Pelo Cintilante',92],card:{s:'arma',b:{crit:7,critD:20}}},
   sorvete:{n:'Golem Sorvete',lv:46,el:'agua',hm:1.7,am:1.25,sp:44,ag:1,junk:['Casquinha Rachada',105],card:{s:'corpo',b:{res:8,def:14}}},
   algodao:{n:'Dragão Algodão',lv:50,el:'sagrado',boss:1,sp:52,rg:210,min:'raposa',junk:['Fio de Nuvem Real',9000],card:{s:'arma',b:{atkP:15,matkP:15,boss:20}}},
 };
@@ -155,11 +164,22 @@ const BODY = {
   pinguim:['mole',1.1,'pena','#3c4a68','#ffffff'], raposa:['gelo',.9,'caco','#cfe6f7','#7fb6e6'], sorvete:['gelo',1.8,'gota','#f7c6d6','#bfe8dd'], algodao:['mole',7,'pena','#ffffff','#ffd3e4'] };
 for (const [id,m] of Object.entries(MOBS)) {
   const [mat,wt,gib,...gc]=BODY[id]; Object.assign(m,{mat,wt,gib,gc});
-  m.id = id; if (m.boss) { m.hm = 13; m.am = 1.45; }
+  m.id = id; if (m.boss) { m.hm = 18+m.lv*.22; m.am = 1.45; }
   m.rg = m.rg || 42; m.size = m.boss ? 2.1 : 1;
-  m.hp = Math.round((30+m.lv*14+m.lv*m.lv*1.3)*m.hm); m.atk = Math.round((5+m.lv*3+m.lv*m.lv*.03)*m.am);
-  m.xp = Math.round((7+3*Math.pow(m.lv,1.6))*(m.boss?14:(.6+m.hm*.4))); m.def = m.lv*(m.boss?1.6:.8);
+  forca(m, m.lv);
 }
+function forca(m, lv) { // vida, ataque, experiência e defesa para um nível
+  m.lv = lv; m.hp = Math.round((30+lv*14+lv*lv*1.3)*m.hm); m.atk = Math.round((5+lv*3+lv*lv*.03)*m.am);
+  m.xp = Math.round((7+3*Math.pow(lv,1.6))*(m.boss?14:(.6+m.hm*.4))); m.def = lv*(m.boss?1.6:.8); return m;
+}
+// ===== Mundo Desperto: abre ao vencer o Dragão Algodão. Cada nível fortalece todos os mapas e traz uma regra extra =====
+const DESPERTO = [
+  {n:'Fúria',d:'monstros andam e atacam mais rápido',f:m=>{ m.sp*=1.3; m.furia=1; }},
+  {n:'Pólvora',d:'monstros comuns estouram ao cair',f:m=>{ if (!m.boss) m.explode=1; }},
+  {n:'Casca dura',d:'monstros têm muito mais defesa',f:m=>{ m.def=Math.round(m.def*1.7); }} ];
+const DESP_MAX = 30, regraDesp = n => DESPERTO[(n-1)%DESPERTO.length], DESP = {};
+function monstro(id, n) { if (!n) return MOBS[id]; const k=id+n; if (DESP[k]) return DESP[k];
+  const o=MOBS[id], m=forca({...o,hm:o.boss?28:o.hm}, 49+n*2+(o.boss?2:0)); m.hp=Math.round(m.hp*Math.pow(1.13,n)); m.atk=Math.round(m.atk*Math.pow(1.06,n)); regraDesp(n).f(m); return DESP[k]=m; }
 const COMBOS = [
   { c:['trevinho','nabo','joanete'], n:'Horta Unida', b:{all:3,xpP:8} },
   { c:['cogumim','pinha'], n:'Guardiões do Bosque', b:{p_poison:8,hpP:8} },
@@ -180,21 +200,30 @@ const MAPS = {
 const WORLD = 1800;
 
 // ===== Missões (em sequência) =====
+// x: parte do nível atual que a missão dá de experiência; o: posição na lista da primeira versão, para salvamentos antigos
 const QUESTS = [
-  {t:'Derrote 5 Trevinhos nos Campos do Trevo',k:'kill',m:'trevinho',q:5,g:60,items:{p1:8}},
-  {t:'Alcance nível de classe 10',k:'job',q:10,g:80,items:{p1:8}},
-  {t:'Fale com a Mestra Nogueira e escolha sua classe',k:'tier',q:1,g:150,eq:'corpo0'},
-  {t:'Derrote 12 Nabos Bravos',k:'kill',m:'nabo',q:12,g:200,card:'joanete',eq:'cabeca0'},
-  {t:'Encaixe uma carta em um equipamento',k:'socket',q:1,g:200,items:{p2:6}},
-  {t:'Enfrente o Rei Nabão',k:'kill',m:'reinabo',q:1,g:500,eq:'botas1'},
-  {t:'Colete esporos: derrote 15 Cogumins',k:'kill',m:'cogumim',q:15,g:600,items:{ore:4}},
-  {t:'Refine um equipamento até +3 na Ferreira',k:'refine',q:3,g:500,items:{p2:10,ore:3}},
-  {t:'Enfrente Dona Micélia no Bosque',k:'kill',m:'micelia',q:1,g:1500,eq:'amuleto2'},
-  {t:'Alcance nível de classe 20 e evolua de novo',k:'tier',q:2,g:2000,items:{p3:8,s2:5}},
-  {t:'Derrote 18 Caranguejos-bule',k:'kill',m:'bule',q:18,g:1800,items:{ore:6}},
-  {t:'Derrube o Capitão Casco',k:'kill',m:'casco',q:1,g:4000,eq:'corpo3'},
-  {t:'Silencie 20 Livros Rabugentos',k:'kill',m:'livro',q:20,g:4000,items:{ore:10,p3:10}},
-  {t:'Pare o Cuco Colossal',k:'kill',m:'cuco',q:1,g:9000,eq:'capa4'},
-  {t:'Derrote 20 Raposas de Geada',k:'kill',m:'raposa',q:20,g:8000,items:{ore:15,s2:15}},
-  {t:'Suba ao topo e enfrente o Dragão Algodão',k:'kill',m:'algodao',q:1,g:30000,eq:'amuleto4'},
+  {t:'Derrote 5 Trevinhos nos Campos do Trevo',k:'kill',m:'trevinho',q:5,g:60,items:{p1:8},o:0},
+  {t:'Alcance nível de classe 10',k:'job',q:10,g:80,items:{p1:8},o:1},
+  {t:'Fale com a Mestra Nogueira e escolha sua classe',k:'tier',q:1,g:150,eq:'corpo0',o:2},
+  {t:'Derrote 12 Nabos Bravos',k:'kill',m:'nabo',q:12,g:200,card:'joanete',eq:'cabeca0',o:3},
+  {t:'Encaixe uma carta em um equipamento',k:'socket',q:1,g:200,items:{p2:6},o:4},
+  {t:'Enfrente o Rei Nabão',k:'kill',m:'reinabo',q:1,g:500,eq:'botas1',o:5},
+  {t:'Colete esporos: derrote 15 Cogumins',k:'kill',m:'cogumim',q:15,g:600,items:{ore:4},o:6},
+  {t:'Refine um equipamento até +3 na Ferreira',k:'refine',q:3,g:500,items:{p2:10,ore:3},o:7},
+  {t:'Abra caminho: derrote 12 Ouriços Pinha',k:'kill',m:'pinha',q:12,g:500,x:0.5,items:{p2:4}},
+  {t:'Apague 12 Vaga-lanternas',k:'kill',m:'lanterna',q:12,g:700,x:0.6,items:{s1:6}},
+  {t:'Enfrente Dona Micélia no Bosque',k:'kill',m:'micelia',q:1,g:1500,eq:'amuleto2',o:8},
+  {t:'Alcance nível de classe 20 e evolua de novo',k:'tier',q:2,g:2000,items:{p3:8,s2:5},o:9},
+  {t:'Derrote 18 Caranguejos-bule',k:'kill',m:'bule',q:18,g:1800,items:{ore:6},o:10},
+  {t:'Feche 14 Medusas Sombrinha',k:'kill',m:'sombrinha',q:14,g:1800,x:0.5,items:{p2:8}},
+  {t:'Estoure 14 Baiacus (e saia de perto!)',k:'kill',m:'baiacu',q:14,g:2200,x:0.6,items:{ore:4}},
+  {t:'Derrube o Capitão Casco',k:'kill',m:'casco',q:1,g:4000,eq:'corpo3',o:11},
+  {t:'Desmonte 16 Engrenatos',k:'kill',m:'engrenato',q:16,g:3000,x:0.5,items:{p3:6}},
+  {t:'Silencie 20 Livros Rabugentos',k:'kill',m:'livro',q:20,g:4000,items:{ore:10,p3:10},o:12},
+  {t:'Dobre 14 Lençóis Assustados',k:'kill',m:'lencol',q:14,g:4000,x:0.6,items:{s2:8}},
+  {t:'Pare o Cuco Colossal',k:'kill',m:'cuco',q:1,g:9000,eq:'capa4',o:13},
+  {t:'Vença 16 Pinguins na corrida',k:'kill',m:'pinguim',q:16,g:6000,x:0.5,items:{p3:10}},
+  {t:'Derrote 20 Raposas de Geada',k:'kill',m:'raposa',q:20,g:8000,items:{ore:15,s2:15},o:14},
+  {t:'Derreta 12 Golens Sorvete',k:'kill',m:'sorvete',q:12,g:9000,x:0.6,items:{ore:12}},
+  {t:'Suba ao topo e enfrente o Dragão Algodão',k:'kill',m:'algodao',q:1,g:30000,eq:'amuleto4',o:15},
 ];

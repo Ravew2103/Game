@@ -95,5 +95,5 @@ const MART = {
 const MOBBOX = m => m.id==='algodao'?[206,172,104,152]:m.boss?[170,150,85,132]:[92,96,46,84];
 const MOB_FR = { i:[8,.16], w:[8,.075], a:[3,0], s:[1,0], h:[1,0] };
 function mobPose(st,i) { return st==='a'?[Math.PI*.5,{wind:[.35,.7,1][i]}]:st==='s'?[Math.PI*.3,{hit:1}]:st==='h'?[1,{hurt:1}]:[i/8*TAU,{walk:st==='w'}]; }
-function mobFrame(id,st,i) { const [w,h,ox,oy]=MOBBOX(MOBS[id]); return frame2('M'+id+st+i+frameScale, ()=>{ const [a,s]=mobPose(st,i); return bake(w,h,ox,oy,Math.min(frameScale,2.6),c=>MART[id](c,a,s),{box:MOBS[id].boss?[-44,-104,46,4]:[-20,-46,22,2],line:MOBS[id].boss?1.400:1.100,rim:MOBS[id].boss?1.700:1.100}); }); }
+function mobFrame(id,st,i) { const [w,h,ox,oy]=MOBBOX(MOBS[id]); return frame2('M'+id+st+i+frameScale, ()=>{ const [a,s]=mobPose(st,i); return bake(w,h,ox,oy,Math.min(frameScale,2.6),c=>MART[id](c,a,s),{box:MOBS[id].boss?[-44,-104,46,4]:[-20,-46,22,2],line:MOBS[id].boss?1.400:1.100,rim:MOBS[id].boss?1.700:1.100,halo:MOBS[id].boss?1.6:1.3}); }); }
 function mobState(m) { const r=m.boss; if (m.st&&(m.st.stun||m.stag>.02)) return ['h',0]; if (m.wind>0) return ['a',Math.min(2,Math.floor((1-m.wind/m.windD)*3))]; if (m.lunge>.25) return ['s',0]; const k=m.walk?'w':'i', f=MOB_FR[k]; return [k,Math.floor((m.t||0)/f[1])%f[0]]; }

@@ -13,12 +13,17 @@ de build. As fontes vêm do Google Fonts; sem internet, o jogo usa as do sistema
 ## O que tem
 
 - **16 classes** em três níveis: o Aprendiz evolui para uma de cinco classes, e
-  cada uma delas para outras duas. São 63 habilidades.
+  cada uma delas para outras duas. São 63 habilidades, e não há pontos para todas.
 - **Seis atributos**, com bônus extras ao alcançar marcos de 5 em 5 ou de 10 em 10.
 - **Seis mapas**: a vila e cinco áreas de caça, cada uma com um chefe.
 - **20 monstros**, cada um com a própria carta, e seis combos de cartas.
-- **Equipamentos** em seis partes do corpo, com espaços para cartas e refino até +10.
-- **16 missões** em sequência.
+- **Equipamentos** em seis partes do corpo, com quatro raridades, bônus sorteados,
+  espaços para cartas e refino até +10.
+- **Combate com aviso e esquiva**: a marca vermelha no chão mostra onde o golpe vai
+  cair. Cada chefe tem os próprios golpes, e várias espécies têm um truque.
+- **24 missões** em sequência e, depois delas, contratos de caça sem fim.
+- **Mundo Desperto**: vencer o Dragão Algodão libera até 30 níveis de desafio, com
+  todos os mapas mais fortes e uma regra extra em cada um. Fica na janela Mapa.
 
 ## Controles
 
@@ -27,18 +32,22 @@ de build. As fontes vêm do Google Fonts; sem internet, o jogo usa as do sistema
 | Andar | `WASD` ou setas | tocar no chão, ou segurar e arrastar |
 | Atacar | `Tab` ou espaço escolhe o alvo | tocar no monstro |
 | Habilidades | `1` a `5` | barra de baixo |
+| Esquivar, sem tomar dano no caminho | `Shift` | botão Esquivar |
+| Falar com quem está perto | `E` | tocar no morador |
 | Poção de vida e de mana | `6` e `7` | barra de baixo |
 | Sentar, para recuperar mais rápido | `X` | botão Sentar |
 | Herói, habilidades, bolsa, mapa | `C`, `K`, `I`, `M` | menu de baixo |
 | Fechar janela | `Esc` | botão Fechar |
 
-O botão Auto faz o herói procurar o próximo monstro sozinho.
+O botão Auto caça sozinho monstros do nível do herói, bebe poção no aperto e usa a
+primeira habilidade da barra. Ele não enfrenta chefes.
 
 ## Salvamento
 
 São três espaços de herói, salvos no navegador (`localStorage`). Limpar os dados
 do navegador apaga o progresso. Quando o jogo roda publicado no Claude, ele também
-salva na conta de quem joga; fora de lá, só no navegador.
+salva na conta de quem joga; fora de lá, só no navegador. Se o mesmo herói estiver
+aberto em duas abas, a mais antiga para de salvar.
 
 ## Arquivos
 
@@ -53,11 +62,13 @@ escopo, então a ordem importa.
 | `fx.js` | efeitos visuais e sons |
 | `world.js`, `decor.js` | terreno e cenário |
 | `engine.js` | regras: combate, experiência, missões e evolução |
+| `golpes.js` | avisos no chão, golpes dos chefes, truques dos monstros e esquiva |
 | `render.js` | desenho da cena e câmera |
 | `ui.js` | janelas, entrada, salvamento e laço principal |
 
 Para ajustar o equilíbrio ou criar conteúdo, comece pelo `data.js`. Um monstro
-novo também precisa de um desenho em `mobs.js`.
+novo também precisa de um desenho em `mobs.js`, e um chefe novo, de um golpe em
+`golpes.js`.
 
 ## Testes
 

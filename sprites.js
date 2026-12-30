@@ -38,7 +38,7 @@ function bake(w,h,ox,oy,s,draw,o={}) {
   c.setTransform(s,0,0,s,ox*s,oy*s); c.globalAlpha=1; c.globalCompositeOperation='source-atop'; const [x0,y0,x1,y1]=o.box||[-ox,-oy,w-ox,h-oy], g=c.createLinearGradient(x0,y0,x1,y1), k=o.k??1;
   g.addColorStop(0,`rgba(255,240,196,${.26*k})`); g.addColorStop(.42,'rgba(255,240,196,0)'); g.addColorStop(.6,'rgba(58,26,96,0)'); g.addColorStop(1,`rgba(58,26,96,${.34*k})`); c.fillStyle=g; c.fillRect(-ox,-oy,w,h);
   if (o.rim!==0) { const z=scratch(2,W,H), e=(o.rim??1.1)*s; z.drawImage(sil,0,0,W,H,0,0,W,H); z.globalCompositeOperation='destination-out'; z.drawImage(sil,0,0,W,H,e,e*1.15,W,H); z.globalCompositeOperation='source-in'; z.fillStyle='#fff8e0'; z.fillRect(0,0,W,H); c.setTransform(1,0,0,1,0,0); c.globalAlpha=.5; c.drawImage(SCR[2],0,0,W,H,0,0,W,H); }
-  const out=mk(W,H), t=(o.line??1.05)*s, u=out.getContext('2d'); if (t) for (let i=0;i<8;i++) u.drawImage(sil,0,0,W,H,Math.cos(i*Math.PI/4)*t,Math.sin(i*Math.PI/4)*t,W,H); u.drawImage(a,0,0,W,H,0,0,W,H); return out;
+  const out=mk(W,H), t=(o.line??1.05)*s, u=out.getContext('2d'); if (o.halo) { const z=scratch(2,W,H); z.drawImage(sil,0,0,W,H,0,0,W,H); z.globalCompositeOperation='source-in'; z.fillStyle='#fffbe8'; z.fillRect(0,0,W,H); const e=t+o.halo*s; u.globalAlpha=.9; for (let i=0;i<12;i++) u.drawImage(SCR[2],0,0,W,H,Math.cos(i*TAU/12)*e,Math.sin(i*TAU/12)*e,W,H); u.globalAlpha=1; } if (t) for (let i=0;i<8;i++) u.drawImage(sil,0,0,W,H,Math.cos(i*Math.PI/4)*t,Math.sin(i*Math.PI/4)*t,W,H); u.drawImage(a,0,0,W,H,0,0,W,H); return out;
 }
 // Cache de quadros: guarda os prontos e descarta os menos usados ao passar do limite de memória
 const FR=new Map(); let FRB=0, frameScale=2; const FRMAX=110e6, drop=f=>{ FRB-=f.width*f.height*4; f.width=f.height=0; };

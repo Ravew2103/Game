@@ -239,7 +239,7 @@ function sitLegs(c,F,b) { // pernas cruzadas no chão
 // ===== Quadros prontos do herói =====
 const HW=150, HH=132, HX=72, HY=104;
 const lookKey = h => [h.cls,h.hair|0,h.hc|0,h.skin|0,h.eye|0,h.cape??'',h.head??'',h.wt|0].join();
-function heroFrame(h,st,i,v,w) { return frame2('H'+lookKey(h)+st+i+v+(w||'')+frameScale, ()=>bake(HW,HH,HX,HY,Math.min(frameScale,2.6),c=>drawBody(c,h,poseOf(st,i,v,w,h.cls)),{box:[-16,-62,18,2]})); }
+function heroFrame(h,st,i,v,w) { return frame2('H'+lookKey(h)+st+i+v+(w||'')+frameScale, ()=>bake(HW,HH,HX,HY,Math.min(frameScale,2.6),c=>drawBody(c,h,poseOf(st,i,v,w,h.cls)),{box:[-16,-62,18,2],halo:1.3})); }
 // Escolhe o quadro a partir do que o herói está fazendo. o: {sw, cast, sit, walk, hurt, dead, up, ready}
 function heroState(o,t,w) {
   if (o.dead) return ['hurt',0]; if (o.hurt>.05&&!o.sw) return ['hurt',0]; if (o.sit) return ['sit',Math.floor(t/ANIM.sit[1])%4]; if (o.cast) return ['cast',Math.floor(t/ANIM.cast[1])%4];
