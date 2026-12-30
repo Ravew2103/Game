@@ -1,0 +1,12 @@
+{
+  "name": "reinos-de-avela",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RPG de ação para o navegador, em português, sem bibliotecas e sem etapa de build.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
