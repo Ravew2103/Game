@@ -95,5 +95,5 @@ function esquiva() {
   const L=Math.hypot(x,y)||1; P.roll={x:x/L,y:y/L,t:0}; P.cds.roll=ROLA.cd; P.cast=null; P.sw=null; P.queue=null; P.tx=null; P.sit=false; if (Math.abs(x)>.1) P.face=x<0?-1:1; SFX.swing('adaga',2); puffs(P.x,P.y,5,18,dustCol(),60);
 }
 function updateRoll(dt) { // devolve true enquanto rola
-  const r=P.roll; if (!r) return false; const v=ROLA.dist/ROLA.d*dt; P.x+=r.x*v; P.y+=r.y*v; collide(P,9); if ((r.t*60|0)%3===0) ghost(P,.2,'#bfe8ff'); r.t+=dt; if (r.t>=ROLA.d) P.roll=null; return true;
+  const r=P.roll; if (!r) return false; const v=ROLA.dist/ROLA.d*dt; P.x+=r.x*v; P.y+=r.y*v; collide(P,9); if ((r.t*60|0)%3===0) ghost(P,.2,'#bfe8ff'); r.t+=dt; if (r.t>=ROLA.d) { P.roll=null; P.retirada=time+4; } return true;
 }

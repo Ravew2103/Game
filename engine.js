@@ -4,7 +4,7 @@ let mobs=[], drops=[], shots=[], zones=[], warns=[], decor=[], npcs=[], portals=
 const UI = { toast(){}, hud(){}, refresh(){}, npc(){}, save(){}, quest(){}, dead(){}, levelUp(){}, ending(){} }; // preenchido em ui.js
 
 function newState(name, look) {
-  return { v:1, name, look, cls:'aprendiz', lv:1, xp:0, job:1, jxp:0, pts:12, spts:1, stats:{str:3,agi:3,vit:3,int:3,dex:3,luk:3}, skills:{golpe:1}, bar:['golpe',null,null,null,null],
+  return { v:1, name, look, cls:'aprendiz', lv:1, xp:0, job:1, jxp:0, pts:12, spts:1, stats:{str:3,agi:3,vit:3,int:3,dex:3,luk:3}, skills:{golpe:1}, bar:['golpe',null,null,null], aura:null, runas:{}, siner:1,
     money:50, uid:1, inv:[{u:1,id:'adaga0',r:0,s:1,c:[]}], eq:{arma:1}, cards:{}, found:{}, use:{p1:10,s1:3}, ore:0, junk:{}, q:0, qn:0, qv:2, dif:0, difMax:0, azar:{}, kills:{}, maps:['vila','campos'], map:'vila', bossT:{}, play:0, auto:false, t:Date.now() };
 }
 const lineage = id => { const l=[]; while (id) { l.unshift(id); id=CLASSES[id].from; } return l; };
@@ -20,7 +20,7 @@ function calc() {
   for (const s in S.eq) { const it=eqItem(s); if (it) { add(itemBonus(it)); it.c.forEach(m => { add(MOBS[m].card.b); worn.push(m); }); } }
   D.combos = COMBOS.filter(c => c.c.every(m => worn.includes(m))); D.combos.forEach(c => add(c.b));
   for (const id of classSkills()) if (SK[id].t==='pas' && S.skills[id]) add(SK[id].b, skEff(S.skills[id]));
-  if (P) for (const f of P.buffs) add(SK[f.id].b, skEff(f.lv));
+  if (S.aura&&!S.skills[S.aura]) S.aura=null; if (P) P.buffs=S.aura?[{id:S.aura,lv:S.skills[S.aura],t:Infinity}]:[]; if (S.aura) add(SK[S.aura].b, skEff(S.skills[S.aura]));
   const C=CLASSES[S.cls], st={}; for (const k in STATS) st[k]=S.stats[k]+(b[k]||0)+(b.all||0);
   const w=eqItem('arma'), I=w&&ITEMS[w.id], ty=I?I.w:null, main = ty==='arco' ? st.dex : ty==='adaga' ? st.str*.72+st.agi*.38 : st.str;
   for (const k in STATS) add(mileSum(k,st[k],ty));
@@ -69,8 +69,8 @@ function aggro(m) { m.angry=8; }
 function hurtMob(m, o) {
   if (m.hp<=0) return; const T=m.T, b=D.b, el=o.el==='neutro'||!o.el?(o.mag?'neutro':D.el):o.el, top=m.y-mobHeight(m);
   if (!o.mag && !o.sure && Math.random()*100 > clamp(D.hit-T.lv*1.55+8,25,100)) { text(m.x,top,'Errou','#e8e2dc'); aggro(m); return; }
-  const crit = Math.random()*100 < D.crit*(o.mag?.6:1)+(o.crit||0);
-  let d=(o.mag?D.matk:D.atk)*o.mult*rnd(.92,1.08)*elMult(el,T.el)*(1+(b['d_'+T.el]||0)/100)*(T.boss?1+(b.boss||0)/100:1)*(crit?D.critD:1)*(m.broken>0?1.25:1);
+  const F=forcaDe(m,o,el), crit = Math.random()*100 < D.crit*(o.mag?.6:1)+(o.crit||0)+F.c;
+  let d=F.k*(o.mag?D.matk:D.atk)*o.mult*rnd(.92,1.08)*elMult(el,T.el)*(1+(b['d_'+T.el]||0)/100)*(T.boss?1+(b.boss||0)/100:1)*(crit?D.critD+(m.st.marca>0?.12*tem('pontofraco'):0):1)*(m.broken>0?1.25:1);
   d=Math.max(1,Math.round(d*100/(100+T.def))); m.hp-=d; if (!(m.flt>time)) { m.flash=crit||o.heavy?.1:.07; m.flt=time+(T.boss?.2:.1); } m.ghT=.3; aggro(m);
   // --- peso do golpe: empurrão, tranco, amassado, tremor e pausa
   let dx=m.x-(o.sx??P.x), dy=m.y-(o.sy??P.y); const L=Math.hypot(dx,dy)||1; dx/=L; dy/=L; const hv=!o.quiet&&(o.heavy||crit), col=elCol(el);
@@ -83,10 +83,11 @@ function hurtMob(m, o) {
   dmgNum(m.x,top+4,d,{crit,dx,lite:o.lite||o.quiet,w:d/(T.boss?D.hpM*.7:T.hp*.6),col:el==='neutro'?'#ffffff':shade(ELEMENTS[el].c,.5)});
   if (o.tot) { const t=o.tot; t.v+=d; if (!t.tx||t.tx.t>=t.tx.d) texts.push(t.tx={k:'tot',s:'',t:0,d:1.1,x:m.x,y:top-26}); t.tx.s=t.v.toLocaleString('pt-BR'); t.tx.t=0; t.tx.x=m.x; t.tx.y=top-26; }
   if (T.boss) { if (!(m.imune>0)) m.poise+=d*(hv?1.4:1); if (m.poise>=T.hp*.22&&!(m.broken>0)) { m.poise=0; m.imune=12; m.broken=2.2; m.wind=0; m.dash=null; m.st.stun=Math.max(m.st.stun||0,1.6); text(m.x,top-24,'Guarda quebrada!','#ffe27a',true); SFX.broke(); hitstop(.16); quake(.7); flash(.3,'#fff3c4'); fx('ring',{x:m.x,y:m.y,r:130,w:18,col:'#ffe27a',d:.5}); chunks(m,14,Math.atan2(dy,dx),260); } }
-  const leech=(b.leech||0)+(o.leech||0); if (leech) heal(d*leech/100,true);
-  const tryS=(s,ch,dur)=>{ if (Math.random()*100<ch) { if (s==='stun'&&T.boss) { if (m.stunCd>0) return; m.stunCd=7; dur*=.35; } m.st[s]=Math.max(m.st[s]||0,dur); if (s==='stun') m.wind=0; } };
+  const leech=(b.leech||0)+(o.leech||0)+(aoAcertar(m,o,el,crit)||0); if (leech&&!o.re) heal(d*leech/100,true);
+  const tryS=(s,ch,dur)=>{ if (Math.random()*100<ch) { if (s==='stun'&&T.boss) { if (m.stunCd>0) return; m.stunCd=7; dur*=.35; } if (s==='stun') aoAtordoar(m); m.st[s]=Math.max(m.st[s]||0,dur); if (s==='stun') m.wind=0; } };
+  if (o.s&&o.s.gasta&&!o.re&&m.hp>0) gastou(m,o.s);
   if (o.st) tryS(o.st[0],o.st[1]+(o.st[0]==='stun'?0:2*(o.lv||1)),o.st[2]);
-  if (!o.quiet) { if (b.p_burn) tryS('burn',b.p_burn,4); if (b.p_poison) tryS('poison',b.p_poison,5); if (b.p_stun) tryS('stun',b.p_stun,1); if (b.p_slow) tryS('slow',b.p_slow,3); }
+  if (!o.quiet&&!o.re) { if (b.p_burn) tryS('burn',b.p_burn,4); if (b.p_poison) tryS('poison',b.p_poison,5); if (b.p_stun) tryS('stun',b.p_stun,1); if (b.p_slow) tryS('slow',b.p_slow,3); }
   if (m.hp<=0) kill(m,dx,dy,hv);
 }
 function kill(m,dx=0,dy=0,hv) {
@@ -94,7 +95,7 @@ function kill(m,dx=0,dy=0,hv) {
   // o corpo voa na direção do golpe antes de sumir
   const v=T.boss?60:(hv?270:170)/Math.sqrt(T.wt); corpses.push({T,x:m.x,y:m.y,z:0,vx:dx*v,vy:dy*v*.7,vz:T.boss?90:hv?250:180,rot:0,vr:(dx<0?-1:1)*(T.boss?.5:hv?10:6),t:0,d:T.boss?1.5:.44,face:m.face,ph:m.t});
   chunks(m,T.boss?30:hv?12:7,Math.atan2(dy,dx),T.boss?280:200); SFX.kill(T.boss); burst(m.x,m.y-16,'#fff8e0',T.boss?30:9,T.boss?240:130);
-  aoCair(m);
+  aoCair(m); aoMatar(m);
   const k = m.minion ? .3 : 1, gap = T.lv-S.lv, f = gap<-8?.35:gap>8?.7:1;
   gainXp(T.xp*k*f*(1+(D.b.xpP||0)/100), T.xp*.72*k*f*(1+(D.b.xpP||0)/100));
   S.kills[T.id]=(S.kills[T.id]||0)+1; quest('kill',T.id);
@@ -119,11 +120,11 @@ function gainXp(x,j) {
   quest('job');
 }
 function levelFx(s,job) { SFX.up(); text(P.x,P.y-(job?104:86),s,job?'#9fe3ff':'#ffe27a',true); fx('pillar',{x:P.x,y:P.y,r:job?30:42,col:job?'#7fd0f5':'#ffd23e',d:.9}); fx('ring',{x:P.x,y:P.y,r:120,w:14,col:job?'#7fd0f5':'#ffe27a',d:.6}); rise(P.x,P.y,job?['#7fd0f5','#ffffff']:['#ffe27a','#ffffff','#f7a8c4'],26,28,'dot'); }
-function heal(v,quiet) { const o=P.hp; P.hp=Math.min(D.hpM,P.hp+v); if (!quiet && P.hp-o>=1) text(P.x,P.y-80,'+'+Math.round(P.hp-o),'#8ff0a0'); }
+function heal(v,quiet,hab) { const o=P.hp; curou(v,o+v-D.hpM,hab); P.hp=Math.min(D.hpM,P.hp+v); if (!quiet && P.hp-o>=1) text(P.x,P.y-80,'+'+Math.round(P.hp-o),'#8ff0a0'); }
 function hurtP(d, src, o={}) { // o.sure: área vermelha, não dá para esquivar no atributo
   if (P.dead||P.inv>0) return; if (P.roll) { if (!P.roll.ok) { P.roll.ok=1; text(P.x,P.y-78,'Esquivou!','#bfe8ff'); } return; } const T=src.T; if (!o.sure&&P.grace>time) return; // logo depois de apanhar há um respiro, para um bando não derrubar de uma vez
   if (!o.sure) { if (Math.random()*100<D.pd) { text(P.x,P.y-78,'Esquiva perfeita!','#ffe27a'); SFX.swing('adaga',0); return; } if (Math.random()*100 < clamp((D.flee-T.lv*1.35)*.75+6,3,75)) { text(P.x,P.y-78,'Esquivou','#bfe8ff'); return; } }
-  d=Math.max(1,Math.round(d*rnd(.9,1.1)*(1-D.def/(D.def+70+T.lv*5))*(1-clamp(D.b.res||0,0,60)/100))); P.hp-=d; P.grace=time+.34; P.ghT=.35; P.hurt=.26; P.sit=false;
+  d=Math.max(1,Math.round(d*rnd(.9,1.1)*(1-D.def/(D.def+70+T.lv*5))*(1-clamp(D.b.res||0,0,60)/100))); if (P.esc>0) { const q=Math.min(P.esc,d); P.esc-=q; d-=q; if (!d) { text(P.x,P.y-78,'Escudo','#ffe9a8'); P.grace=time+.34; apanhou(src); return; } } P.hp-=d; apanhou(src); P.grace=time+.34; P.ghT=.35; P.hurt=.26; P.sit=false;
   let dx=P.x-(o.sx??src.x), dy=P.y-(o.sy??src.y); const L=Math.hypot(dx,dy)||1, r=d/D.hpM; dx/=L; dy/=L; const k=o.leve?0:o.sure?240:60+r*260; P.kx+=dx*k; P.ky+=dy*k*.8;
   dmgNum(P.x,P.y-60,d,{col:'#ff8a7a',dx,w:r*2.4}); P.hk=clamp(.2+r*5,.2,1); fx('spark',{x:P.x-dx*6,y:P.y-26,r:15+r*95,n:7,col:'#ff6a4d',d:.18}); // golpe fraco marca pouco, golpe forte marca muito
   streaks(P.x,P.y-26,'#ffb09a',6,Math.atan2(dy-.4,dx),.8,240); quake(.1+r*1.6,dx,dy); hurtA=Math.max(hurtA,clamp(.14+r*4,0,1)); if (r>.05) hitstop(.045+Math.min(.07,r*.3)); SFX.hurt(clamp(.45+r*4,.45,1.3));
@@ -138,22 +139,22 @@ function startSwing(m) {
   P.lastSw=time; P.at=D.aspd; faceTo(m); SFX.swing(D.wtype,c);
   if (ml) later(Math.max(0,d*sw.h-.035),()=>{ if (P.sw===sw&&!P.dead) swingArc(m.hp>0?m:{x:P.x+P.face*30,y:P.y,T:{size:1}},c,D.el==='neutro'?['#ffe2a8','#ffe2a8','#ffb95a'][c]:col); });
   later(d*sw.h,()=>{ if (P.sw!==sw||P.dead) return; if (m.hp<=0) { m=nearest(reach({T:{size:1}})+10); if (!m) return; }
-    const o={mult:(c===2?1.4:1)*(D.wtype==='cajado'?.75:1),mag:D.wtype==='cajado',el:D.el,heavy:c===2};
+    const o={mult:(c===2?1.4:1)*(D.wtype==='cajado'?.75:1),mag:D.wtype==='cajado',el:D.el,heavy:c===2,basico:1};
     if (!ml) { shots.push({x:P.x+P.face*16,y:P.y-28,m,o,col:D.wtype==='arco'?'#fff3d3':D.el==='neutro'?'#8fc8ff':col,sp:c===2?640:540,vis:D.wtype==='arco'?'flecha':'orbe',big:c===2,tr:[]}); return; }
     if (dist(m,P)>reach(m)+34) { text(m.x,m.y-mobHeight(m),'Longe','#e8e2dc'); return; }
-    hurtMob(m,o); if (c===2) { groundHit(m.x,m.y,24*m.T.size); for (const q of [...mobs]) if (q!==m&&q.hp>0&&dist(q,P)<reach(q)+16&&(q.x-P.x)*(m.x-P.x)+(q.y-P.y)*(m.y-P.y)>0) hurtMob(q,{...o,mult:o.mult*.5,heavy:false,lite:true}); } });
+    hurtMob(m,o); if (c===2) { groundHit(m.x,m.y,24*m.T.size); for (const q of [...mobs]) if (q!==m&&q.hp>0&&dist(q,P)<reach(q)+16&&(q.x-P.x)*(m.x-P.x)+(q.y-P.y)*(m.y-P.y)>0) hurtMob(q,{...o,mult:o.mult*.5,heavy:false,lite:true,basico:0}); } });
 }
 
 // ----- Habilidades -----
 const skMult = (s,l) => (s.m+s.ml*(skEff(l)-1))/100;
-function skillInfo(id, l) { const s=SK[id]; l=skEff(Math.max(1,l)); if (s.t==='pas') return bonusText(s.b,l);
-  if (s.t==='buff') return bonusText(s.b,l)+` por ${s.dur}s`; if (s.t==='heal') return `Cura ${Math.round(s.m+s.ml*(l-1))}% da vida, mais o ataque mágico`;
+function skillInfo(id, l) { const s=skAtual(id); l=skEff(Math.max(1,l)); if (s.t==='pas'||s.t==='aura') return [bonusText(s.b,l),typeof s.d==='function'?s.d(l):s.d].filter(Boolean).join('. ');
+   if (s.t==='heal') return `Cura ${Math.round(s.m+s.ml*(l-1))}% da vida, mais o ataque mágico`;
   const k=Math.round(s.m+s.ml*(l-1)), e=s.el!=='neutro'?` de ${ELEMENTS[s.el].n}`:''; let t=`${k}%${s.hits>1?' × '+s.hits:''} de dano ${s.mag?'mágico':'físico'}${e}`;
-  t+={hit:' no alvo',bolt:' à distância',dash:' surgindo atrás do alvo',area:' em área',nova:' em volta de você',ground:` a cada 0,5s por ${s.dur}s`}[s.t]; if (s.healz) t+='. Cura quem está dentro'; if (s.pull) t+='. Puxa os monstros para o centro'; if (s.leech) t+=`. Rouba ${s.leech}% de vida`; if (s.crit) t+=`. +${s.crit}% de crítico`; if (s.st) t+=`. Pode causar ${STATUS[s.st[0]]}`; return t; }
+  t+={hit:' no alvo',bolt:' à distância',dash:' surgindo atrás do alvo',area:' em área',nova:' em volta de você',ground:` a cada 0,5s por ${s.dur}s`}[s.t]; if (s.healz) t+='. Cura quem está dentro'; if (s.pull) t+='. Puxa os monstros para o centro'; if (s.leech) t+=`. Rouba ${s.leech}% de vida`; if (s.crit) t+=`. +${s.crit}% de crítico`; if (s.st) t+=`. ${chanceMal(s.st,l)}% de chance de ${s.st[0]==='stun'?'atordoar':'causar '+STATUS[s.st[0]]}`; if (s.em) t+=`. Quem está perto recebe ${Math.round(s.em*100)}%`; if (s.curaf) t+=`. Cura ${s.curaf}% da vida`; if (s.gasta) t+={escudo:`. Gasta o escudo: +${Math.round(s.porG*100)}% de dano por 1% de vida em escudo`,sangue:`. Gasta os sangramentos do alvo: +${Math.round(s.porG*100)}% por sangramento`,carga:`. Gasta ${CARGAS[S.cls]?CARGAS[S.cls][1]:'cargas'}: +${Math.round(s.porG*100)}% por ${CARGAS[S.cls]?CARGAS[S.cls][0]:'carga'}`,zonas:`. Suas zonas explodem e continuam ativas: até +${Math.round(s.porG*300)}% de dano`,marca:'. Em marcados, é sempre crítico e quase dobra',males:`. Gasta os males do alvo: +${Math.round(s.porG*100)}% por mal diferente`}[s.gasta]; return t; }
 const spCost = (id,l) => Math.round(SK[id].sp*(1+(l-1)*.13));
 function nearest(r,calm,o=P) { let b=null,bd=r; for (const m of mobs) { if (m===o||(calm&&(m.T.boss&&!m.angry||m.skip>time))) continue; const d=dist(m,o); if (d<bd) { bd=d; b=m; } } return b; }
 function useSkill(id) {
-  const s=SK[id], l=S.skills[id]; if (!s||!l||P.dead||paused) return; if (P.cast||(P.sw&&P.sw.sk&&P.sw.t<P.sw.d*.6)) return;
+  const s=skAtual(id), l=S.skills[id]; if (!s||!l||P.dead||paused||s.t==='pas'||s.t==='aura') return; if (P.cast||(P.sw&&P.sw.sk&&P.sw.t<P.sw.d*.6)) return;
   if ((P.cds[id]||0)>0) return SFX.no(); if (P.sp<spCost(id,l)) { SFX.no(); return UI.toast('Mana insuficiente'); }
   P.sit=false; let m=null;
   if (['hit','bolt','area','dash'].includes(s.t) || (s.t==='ground'&&!s.self)) {
@@ -161,10 +162,10 @@ function useSkill(id) {
     const need=s.t==='hit'?reach(m)+14:s.t==='dash'?270:265; if (dist(m,P)>need) { P.queue={id,need}; P.tx=null; return; } }
   P.queue=null; const ct=s.cast*D.cast; if (m) faceTo(m); if (ct>.12) { P.cast={id,t:0,d:ct,m}; P.sw=null; P.tx=null; SFX.cast(); } else fire(id,m);
 }
-function fire(id, m) {
-  const s=SK[id], l=S.skills[id], V=SKV[id]||{}, col=ELEMENTS[s.el].c; if (!l) return;
-  P.sp-=spCost(id,l); P.cds[id]=s.cd*D.cd; if (m) faceTo(m);
-  const o={mult:skMult(s,l),mag:s.mag,el:s.el,crit:s.crit,st:s.st,leech:s.leech,lv:l,sure:s.t!=='hit',tot:s.hits>1?{v:0}:null}, many=s.hits>1;
+function fire(id, m, eco) { // eco: força da repetição de graça
+  const s=skAtual(id), l=S.skills[id], V=SKV[id]||{}, col=ELEMENTS[s.el].c; if (!l) return;
+  let kf=eco||1; if (!eco) { const livre=s.mag&&Math.random()<.05*tem('eco'); if (livre) text(P.x,P.y-92,'Eco!','#9fd4ff',true); else P.sp-=spCost(id,l); P.cds[id]=livre?.2:s.cd*D.cd; kf=aoUsar(id,s); ecos(id,s,m); } if (m) faceTo(m);
+  const o={mult:skMult(s,l)*kf,s,mag:s.mag,el:s.el,crit:s.crit,st:s.st,leech:s.leech,lv:l,sure:s.t!=='hit',tot:s.hits>1?{v:0}:null}, many=s.hits>1;
   const inside=(x,y,r)=>mobs.filter(q=>q.hp>0&&Math.hypot(q.x-x,(q.y-y)*1.25)<r+(q.T.size-1)*20), pose=(d,k)=>{ P.sw={t:0,d,c:2,w:D.wtype,k,sk:id,h:.3}; P.at=Math.max(P.at,d); P.lastSw=-9; };
   const land=(x,y,r)=>{ if (V.land) V.land(x,y,r); else { fx('ring',{x,y,r,w:12,col,d:.36}); fx('shock',{x,y,r,col,d:.3}); burst(x,y,col,16,r*2,30); } inside(x,y,r).forEach(q=>hurtMob(q,{...o,heavy:true,sx:x,sy:y})); };
   if (s.t!=='hit') SFX.el(s.el);
@@ -174,15 +175,14 @@ function fire(id, m) {
     if (V.fall) { V.fall(m); later(V.dl,()=>{ const q=m.hp>0?m:nearest(120,false,m)||null; if (V.hit) V.hit(q||m); if (q) hurtMob(q,{...o,heavy:true}); }); }
     else for (let i=0;i<s.hits;i++) later(.07+i*.1,()=>{ if (!P.dead) shots.push({x:P.x+P.face*16,y:P.y-28,m,o:{...o,heavy:!many,lite:s.hits>2},col,sp:560,big:!many,vis:V.shot||'orbe',V,tr:[]}); }); }
   else if (s.t==='area') { const x=m.x,y=m.y; pose(.36,'cast'); if (V.cast) V.cast(x,y,s.r); later(V.dl??.12,()=>land(x,y,s.r)); }
-  else if (s.t==='nova') { pose(.4,'spin'); SFX.swing(D.wtype,2); later(.09,()=>land(P.x,P.y,s.r)); }
+  else if (s.t==='nova') { pose(.4,'spin'); SFX.swing(D.wtype,2); later(.09,()=>{ land(P.x,P.y,s.r); if (s.curaf) heal(D.hpM*s.curaf/100+D.matk*.6,false,true); }); }
   else if (s.t==='dash') { const x0=P.x,y0=P.y, x=clamp(m.x-m.face*36,30,WORLD-30), y=m.y+2; for (let i=0;i<5;i++) ghost({...P,x:lerp(x0,x,i/5),y:lerp(y0,y,i/5)},.2+i*.05,'#7a4fb0'); P.x=x; P.y=y; faceTo(m); pose(.3,'melee'); SFX.swing('adaga',2); later(.07,()=>{ if (m.hp<=0) return; if (V.hit) V.hit(m); swingArc(m,0,'#b58cff',1.2); hurtMob(m,{...o,heavy:true}); }); }
   else if (s.t==='ground') { const t=s.self?P:m, put=()=>{ const z={x:t.x,y:t.y,r:s.r,o,s,l,col,t:0,d:s.dur,tick:.12,V}; zones.push(z); if (V.begin) V.begin(z); fx('ring',{x:z.x,y:z.y,r:z.r,w:14,col,d:.4}); }; pose(.36,'cast'); if (V.lob) { fx('lob',{x0:P.x+P.face*8,y0:P.y-34,x:m.x,y:m.y,col:V.lob,d:.36}); later(.36,()=>{ put(); burst(m.x,m.y-6,V.lob,14,170,60); SFX.impact('louca',.8); }); } else put(); }
-  else if (s.t==='buff') { P.buffs=P.buffs.filter(b=>b.id!==id); P.buffs.push({id,lv:l,t:s.dur}); calc(); pose(.45,'up'); if (V.cast) V.cast(); else { fx('ring',{x:P.x,y:P.y,r:60,w:10,col:'#ffd98a',d:.4}); rise(P.x,P.y,'#ffd98a',16); } }
-  else if (s.t==='heal') { pose(.45,'up'); heal(D.hpM*o.mult+D.matk*.8); if (V.cast) V.cast(); }
+  else if (s.t==='heal') { pose(.45,'up'); heal(D.hpM*o.mult+D.matk*.8,false,true); if (V.cast) V.cast(); }
   UI.hud();
 }
 const POT_CD=4; // espera entre poções: beber é uma decisão, não um botão para segurar
-function usePotion(id) { if (P.dead||paused||!(S.use[id]>0)) return SFX.no(); if ((P.cds.pot||0)>0) return; const u=USE[id], k=1+(D.b.pot||0)/100; if (u.hp) { if (P.hp>=D.hpM) return UI.toast('Vida cheia'); heal(u.hp*k); rise(P.x,P.y-10,'#8ff0a0',8,16,'cruz'); } if (u.sp) { if (P.sp>=D.spM) return UI.toast('Mana cheia'); P.sp=Math.min(D.spM,P.sp+u.sp*k); text(P.x,P.y-80,'+'+Math.round(u.sp*k),'#9fd4ff'); rise(P.x,P.y-10,'#9fd4ff',8,16,'bub'); } S.use[id]--; P.cds.pot=POT_CD; SFX.pick(); UI.hud(true); }
+function usePotion(id) { if (P.dead||paused||!(S.use[id]>0)) return SFX.no(); if ((P.cds.pot||0)>0) return; const u=USE[id], k=1+(D.b.pot||0)/100; if (u.hp) { if (P.hp>=D.hpM) return UI.toast('Vida cheia'); heal(u.hp*k); rise(P.x,P.y-10,'#8ff0a0',8,16,'cruz'); } if (u.sp) { if (P.sp>=D.spM) return UI.toast('Mana cheia'); P.sp=Math.min(D.spM,P.sp+u.sp*k); text(P.x,P.y-80,'+'+Math.round(u.sp*k),'#9fd4ff'); rise(P.x,P.y-10,'#9fd4ff',8,16,'bub'); } S.use[id]--; P.cds.pot=POT_CD; if (tem('dose')) { P.doseT=time+10; const c=S.bar.filter(i=>i&&P.cds[i]>0).sort((a,b)=>P.cds[b]-P.cds[a])[0]; if (c) P.cds[c]*=.5; } SFX.pick(); UI.hud(true); }
 const bestPotion = k => { const l=k==='hp'?['p3','p2','p1']:['s2','s1'], miss=k==='hp'?D.hpM-P.hp:D.spM-P.sp; return l.find(i=>S.use[i]>0&&USE[i][k]<=miss*1.15)||[...l].reverse().find(i=>S.use[i]>0); };
 
 // ----- Missões -----
@@ -234,6 +234,7 @@ function updateShot(s,dt) {
 function collect(d) { SFX.pick(); if (d.kind==='money') { S.money+=d.n; text(P.x,P.y-72,'+'+d.n,'#ffe9a8'); } else if (d.kind==='junk') { S.junk[d.id]=(S.junk[d.id]||0)+1; } else if (d.kind==='use') { S.use[d.id]=(S.use[d.id]||0)+1; UI.toast(USE[d.id].n); } else if (d.kind==='ore') { S.ore+=d.n; UI.toast('Minério ×'+d.n); } else if (d.kind==='eq') { S.inv.push(d.it); UI.toast(ITEMS[d.it.id].n+(d.it.q?' · '+RAR[d.it.q].n:'')+(d.it.s?` [${d.it.s}]`:''),d.it.q>1?'gold':'blue'); if (d.it.q>1) SFX.card(); } else { addCard(d.id); SFX.card(); UI.toast('Carta '+MOBS[d.id].n+'!','gold'); UI.save(); } UI.hud(true); }
 function shove(o,dt) { if (!o.kx&&!o.ky) return; o.x+=o.kx*dt; o.y+=o.ky*dt; const f=Math.exp(-9*dt); o.kx*=f; o.ky*=f; if (Math.abs(o.kx)+Math.abs(o.ky)<5) o.kx=o.ky=0; }
 function updateHero(dt) {
+  passaTempo(dt);
   for (const k in P.cds) P.cds[k]=Math.max(0,P.cds[k]-dt); P.at-=dt; P.hurt=Math.max(0,P.hurt-dt); P.inv=Math.max(0,P.inv-dt); P.noPortal-=dt; P.gx*=.8; P.gy*=.8;
   if (P.sw) { P.sw.t+=dt; if (P.sw.t>=P.sw.d) P.sw=null; }
   P.ghT=Math.max(0,P.ghT-dt); if (P.gh>P.hp) { if (P.ghT<=0) P.gh=Math.max(P.hp,P.gh-D.hpM*dt*.8); } else P.gh=P.hp;
@@ -266,7 +267,10 @@ function updateHero(dt) {
 function autoCaca() {
   if (P.hp<D.hpM*.35&&!(P.cds.pot>0)) { const p=bestPotion('hp'); if (p) usePotion(p); }
   if (!P.target) { let b=null, bd=1e9; for (const m of mobs) { if (m.T.boss&&!m.angry||m.skip>time||m.T.lv>S.lv+2&&!m.angry) continue; const d=dist(m,P); if (d<bd) { bd=d; b=m; } } P.target=b; }
-  const id=S.bar[0], s=SK[id], m=P.target; if (m&&s&&!P.sw&&!P.queue&&['hit','bolt','area'].includes(s.t)&&!(P.cds[id]>0)&&P.sp>=Math.max(spCost(id,S.skills[id]||1),D.spM*.3)&&dist(m,P)<reach(m)) useSkill(id);
+  // Golpe final só com o que gastar; entre as outras, prefere a que não acabou de sair
+  const m=P.target; if (!m||P.sw||P.queue||P.cast) return; const d=dist(m,P);
+  const L=S.bar.filter(id=>{ if (!id||P.cds[id]>0) return false; const s=skAtual(id); if (P.sp<Math.max(spCost(id,S.skills[id]||1),D.spM*.2)) return false; if (s.t==='heal') return P.hp<D.hpM*.6; if (s.final&&!pronto(id)) return false; return d<(s.t==='hit'?reach(m)+14:s.t==='nova'?s.r*.7:s.t==='ground'&&s.self?s.r*.7:250); });
+  const id=L.find(i=>SK[i].final)||L.find(i=>i!==P.ultima)||L[0]; if (id) useSkill(id);
 }
 function mobStrike(m) { // fim da preparação: o golpe sai agora
   const T=m.T, R=T.rg+(T.boss?14:0), d=dist(m,P); m.lunge=1; if (P.dead) return;
@@ -278,7 +282,7 @@ function updateMob(m,dt) {
   if (m.gh>m.hp) { m.ghT-=dt; if (m.ghT<=0) m.gh=Math.max(m.hp,m.gh-T.hp*dt*1.2); } else m.gh=m.hp;
   if (m.kx||m.ky) { shove(m,dt); collide(m,8); }
   for (const s in m.st) { m.st[s]-=dt; if (m.st[s]<=0) delete m.st[s]; }
-  if (m.st.burn||m.st.poison) { m.dot=(m.dot||0)-dt; if (m.dot<=0) { m.dot=.8; for (const [s,k,col] of [['burn',Math.max(D.matk,D.atk)*.16,'#ff9a5a'],['poison',Math.max(D.matk,D.atk)*.13,'#b8e05a']]) if (m.st[s]) { const d=Math.max(1,Math.round(k)); m.hp-=d; m.ghT=.2; dmgNum(m.x,m.y-mobHeight(m),d,{col,lite:1}); } if (m.hp<=0) { kill(m,m.face*-.3,0); return; } } }
+  if (m.st.burn||m.st.poison||m.st.sangue) { m.dot=(m.dot||0)-dt; if (m.dot<=0) { m.dot=.8; for (const [s,k,col] of [['burn',Math.max(D.matk,D.atk)*.16,'#ff9a5a'],['poison',Math.max(D.matk,D.atk)*.13,'#b8e05a'],['sangue',Math.max(D.matk,D.atk)*.075*(m.sg||1),'#ff6a78']]) if (m.st[s]) { const d=Math.max(1,Math.round(k)); m.hp-=d; m.ghT=.2; dmgNum(m.x,m.y-mobHeight(m),d,{col,lite:1}); } if (m.hp<=0) { kill(m,m.face*-.3,0); return; } } }
   m.imune=Math.max(0,(m.imune||0)-dt); m.stunCd=Math.max(0,(m.stunCd||0)-dt); m.esp-=dt; if (T.boss&&m.angry>0) m.sk-=dt;
   if (m.dash) { const q=m.dash; q.t+=dt; const k=eOut(Math.min(1,q.t/q.d)); m.x=lerp(q.x0,q.x1,k); m.y=lerp(q.y0,q.y1,k); m.lunge=.5; if (collide(m,8)||q.t>=q.d) m.dash=null; return; }
   if (m.some>0) { m.some-=dt; if (m.some<=0&&!P.dead) { m.x=clamp(P.x-P.face*34,30,WORLD-30); m.y=P.y+2; collide(m,8); burst(m.x,m.y-20,'#cdbfff',8,90,20); m.semGolpe=false; m.wind=m.windD=.5; m.face=P.x<m.x?-1:1; } return; }
@@ -301,9 +305,9 @@ function updateMob(m,dt) {
 const canEvolve = () => { const t=CLASSES[S.cls].tier; return t<2 && S.job>=JOB_CHANGE[t]; };
 function evolve(id) { const t=CLASSES[S.cls].tier; if (!canEvolve()||CLASSES[id].from!==S.cls) return; S.cls=id; S.job=1; S.jxp=0; S.spts+=2; const C=CLASSES[id];
   if (t===0) { const w=C.weap[0]; const it=makeEq(w+(S.lv>=8?1:0),1); S.inv.push(it); if (!eqItem('arma')||!C.weap.includes(ITEMS[eqItem('arma').id].w)) S.eq.arma=it.u; }
-  const f=C.sk[0]; S.skills[f]=1; S.spts--; const e=S.bar.indexOf(null); if (e>=0) S.bar[e]=f; else S.bar[4]=f; calc(); P.hp=D.hpM; P.sp=D.spM; quest('tier'); levelFx(C.n+'!'); SFX.card(); UI.hud(true); UI.save(); }
-function learn(id) { const l=S.skills[id]||0, s=SK[id]; if (!S.spts||l>=s.max||lockReason(id)) return; S.skills[id]=l+1; S.spts--; if (!l&&s.t!=='pas'&&!S.bar.includes(id)) { const e=S.bar.indexOf(null); if (e>=0) S.bar[e]=id; } calc(); SFX.pick(); }
-function lockReason(id) { for (const c of lineage(S.cls)) { const i=CLASSES[c].sk.indexOf(id); if (i===2) { const f=CLASSES[c].sk[0]; if ((S.skills[f]||0)<3 && CLASSES[c].tier) return `Precisa de ${SK[f].n} nível 3`; } if (i>=0) return ''; } return 'Outra classe'; }
+  const f=C.sk[0]; S.skills[f]=1; S.spts--; const e=S.bar.indexOf(null); if (e>=0) S.bar[e]=f; else S.bar[BARRA-1]=f; calc(); P.hp=D.hpM; P.sp=D.spM; quest('tier'); levelFx(C.n+'!'); SFX.card(); UI.hud(true); UI.save(); }
+function learn(id) { const l=S.skills[id]||0, s=SK[id]; if (!S.spts||l>=s.max||lockReason(id)) return; S.skills[id]=l+1; S.spts--; if (!l&&s.t==='aura'&&!S.aura) S.aura=id; if (!l&&s.t!=='pas'&&s.t!=='aura'&&!S.bar.includes(id)) { const e=S.bar.indexOf(null); if (e>=0) S.bar[e]=id; } calc(); SFX.pick(); }
+function lockReason(id) { for (const c of lineage(S.cls)) { const i=CLASSES[c].sk.indexOf(id); if (i===2) { const f=CLASSES[c].sk[0]; if ((S.skills[f]||0)<3 && CLASSES[c].tier) return `Precisa de ${SK[f].n} nível 3`; } if (SK[id].final&&(S.skills[CLASSES[c].sk[0]]||0)<5) return `Precisa de ${SK[CLASSES[c].sk[0]].n} nível 5`; if (i>=0) return ''; } return 'Outra classe'; }
 // Sobe um atributo e avisa quando ele alcança um marco
 function addStat(k,n=1) { const a=mileNext(k,D.st[k]); while (n-->0) { const c=statCost(S.stats[k]); if (S.pts<c||S.stats[k]>=99) break; S.pts-=c; S.stats[k]++; } calc(); if (D.st[k]>=a) { SFX.mile(); UI.toast(`Marco de ${STATS[k]} ${Math.floor(D.st[k]/5)*5}!`,'gold'); } }
 // Distribui em blocos até o próximo marco de 5, seguindo a sugestão da classe
@@ -312,5 +316,6 @@ function autoStats() { const r=CLASSES[S.cls].rec;
     let to=Math.min(99,(Math.floor(S.stats[best]/5)+1)*5); while (S.stats[best]<to&&S.pts>=statCost(S.stats[best])) { S.pts-=statCost(S.stats[best]); S.stats[best]++; } }
   calc(); SFX.mile(); }
 // Salvamentos da primeira versão: campos novos e a lista de missões, que cresceu
-function atualiza(s) { if (!s.qv) { const i=QUESTS.findIndex(q=>q.o===s.q); s.q=i<0?QUESTS.length:i; s.qv=2; } s.azar=s.azar||{}; s.dif=s.dif||0; s.difMax=s.difMax||(s.kills.algodao?1:0); return s; }
-function startGame(state) { drops=[]; S=atualiza(state); if (S.q>=QUESTS.length&&!S.ct) novoContrato(); const caiu=S.hp===0; if (caiu) S.map='vila'; P={x:900,y:1000,face:1,up:false,hp:1,sp:1,gh:0,ghT:0,at:0,hurt:0,inv:0,kx:0,ky:0,gx:0,gy:0,combo:0,lastSw:-9,sw:null,cds:{},buffs:[],rg:1,tx:null}; timers=[]; calc(); P.hp=caiu?D.hpM*.6:S.hp>0?Math.min(S.hp,D.hpM):D.hpM; P.sp=S.spn>0?Math.min(S.spn,D.spM):D.spM; P.gh=P.hp; enterMap(MAPS[S.map]?S.map:'vila'); quest('check'); paused=false; }
+function atualiza(s) { if (!s.qv) { const i=QUESTS.findIndex(q=>q.o===s.q); s.q=i<0?QUESTS.length:i; s.qv=2; } s.azar=s.azar||{}; s.dif=s.dif||0; s.difMax=s.difMax||(s.kills.algodao?1:0);
+  if (!s.siner) { const au=s.bar.concat(Object.keys(s.skills)).filter(i=>i&&SK[i]&&SK[i].t==='aura'&&s.skills[i]); s.aura=au.length?au.sort((a,b)=>SK[b].max-SK[a].max)[0]:null; s.bar=s.bar.filter(i=>i&&SK[i]&&SK[i].t!=='aura').slice(0,BARRA); while (s.bar.length<BARRA) s.bar.push(null); s.runas={}; s.siner=1; s.livre=1; } return s; }
+function startGame(state) { drops=[]; S=atualiza(state); if (S.q>=QUESTS.length&&!S.ct) novoContrato(); const caiu=S.hp===0; if (caiu) S.map='vila'; P={x:900,y:1000,face:1,up:false,hp:1,sp:1,gh:0,ghT:0,at:0,hurt:0,inv:0,kx:0,ky:0,gx:0,gy:0,combo:0,lastSw:-9,sw:null,cds:{},esp:{},carga:0,esc:0,buffs:[],rg:1,tx:null}; timers=[]; calc(); P.hp=caiu?D.hpM*.6:S.hp>0?Math.min(S.hp,D.hpM):D.hpM; P.sp=S.spn>0?Math.min(S.spn,D.spM):D.spM; P.gh=P.hp; enterMap(MAPS[S.map]?S.map:'vila'); quest('check'); paused=false; }

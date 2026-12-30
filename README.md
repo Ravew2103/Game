@@ -13,7 +13,11 @@ de build. As fontes vêm do Google Fonts; sem internet, o jogo usa as do sistema
 ## O que tem
 
 - **16 classes** em três níveis: o Aprendiz evolui para uma de cinco classes, e
-  cada uma delas para outras duas. São 63 habilidades, e não há pontos para todas.
+  cada uma delas para outras duas. São 118 habilidades, e não há pontos para todas.
+- **Poucos botões, muitas combinações**: a barra tem quatro habilidades. O resto da
+  montagem decide o que elas fazem: uma aura sempre ligada, duas variações para cada
+  ativa (a partir do nível 2), passivas que mudam regras e um golpe final por classe.
+  Elementos e males reagem entre si. A tela de habilidades mostra o que combina.
 - **Seis atributos**, com bônus extras ao alcançar marcos de 5 em 5 ou de 10 em 10.
 - **Seis mapas**: a vila e cinco áreas de caça, cada uma com um chefe.
 - **20 monstros**, cada um com a própria carta, e seis combos de cartas.
@@ -31,16 +35,16 @@ de build. As fontes vêm do Google Fonts; sem internet, o jogo usa as do sistema
 | --- | --- | --- |
 | Andar | `WASD` ou setas | tocar no chão, ou segurar e arrastar |
 | Atacar | `Tab` ou espaço escolhe o alvo | tocar no monstro |
-| Habilidades | `1` a `5` | barra de baixo |
+| Habilidades | `1` a `4` | barra de baixo |
 | Esquivar, sem tomar dano no caminho | `Shift` | botão Esquivar |
 | Falar com quem está perto | `E` | tocar no morador |
-| Poção de vida e de mana | `6` e `7` | barra de baixo |
+| Poção de vida e de mana | `5` e `6` | barra de baixo |
 | Sentar, para recuperar mais rápido | `X` | botão Sentar |
 | Herói, habilidades, bolsa, mapa | `C`, `K`, `I`, `M` | menu de baixo |
 | Fechar janela | `Esc` | botão Fechar |
 
-O botão Auto caça sozinho monstros do nível do herói, bebe poção no aperto e usa a
-primeira habilidade da barra. Ele não enfrenta chefes.
+O botão Auto caça sozinho monstros do nível do herói, bebe poção no aperto e usa as
+habilidades da barra. Ele não enfrenta chefes.
 
 ## Salvamento
 
@@ -57,6 +61,7 @@ escopo, então a ordem importa.
 | Arquivo | O que faz |
 | --- | --- |
 | `data.js` | classes, habilidades, itens, monstros, mapas e missões |
+| `sinergia.js` | auras, variações, passivas novas, reações e golpes finais |
 | `art.js`, `sprites.js` | funções de desenho, ícones e quadros de animação |
 | `weapons.js`, `hero.js`, `mobs.js` | desenho das armas, dos heróis e dos monstros |
 | `fx.js` | efeitos visuais e sons |

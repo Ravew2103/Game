@@ -35,7 +35,9 @@ const heroTop = () => { const h=lookNow||heroLook(); return (h.head!=null?[70,72
 function heroBars(c) { // vida (e mana, mais fina) sobre a cabeça
   if (P.dead) return; const y=P.y-heroTop()-11, k=P.hp/D.hpM, low=k<.3; let col=k>.55?'#5fd04f':low?'#f2453a':'#ffb52e'; if (low&&Math.sin(time*11)>0) col='#ff8a78';
   lifeBar(c,P.x,y,50,6,k,P.gh/D.hpM,col); lifeBar(c,P.x,y+9,42,2.4,P.sp/D.spM,0,'#4fa8f0');
-  if (P.cast) { const q=P.cast.t/P.cast.d; lifeBar(c,P.x,y-12,46,5,q,0,elCol(SK[P.cast.id].el)); label(c,SK[P.cast.id].n,P.x,y-17,'#ffffff',11.5); }
+  if (P.esc>0) { const u=Math.min(1,P.esc/(D.hpM*.35)); c.fillStyle='#ffe9a8'; c.fillRect(P.x-25,y-4,50*u,2.6); }
+  const C=CARGAS[S.cls]; if (C) for (let i=0;i<CARGA_MAX;i++) { const on=i<(P.carga||0), X=P.x+(i-2)*10; c.fillStyle='rgba(42,22,30,.85)'; c.fillRect(X-4,y-14,8,8); c.fillStyle=on?C[2]:'#6a5560'; c.fillRect(X-2.6,y-12.6,5.2,5.2); }
+  if (P.cast) { const q=P.cast.t/P.cast.d; const y=P.y-heroTop()-(CARGAS[S.cls]?21:11); lifeBar(c,P.x,y-12,46,5,q,0,elCol(skAtual(P.cast.id).el)); label(c,SK[P.cast.id].n,P.x,y-17,'#ffffff',11.5); }
 }
 
 // ----- Moradores -----
@@ -62,6 +64,7 @@ function drawMob(c,m) {
   if (m.st.stun) for (let i=0;i<3;i++) star(c,m.x+Math.cos(time*5+i*2.1)*15*z,m.y-h+Math.sin(time*5+i*2.1)*4,4.5,'#ffe27a'); if (m.st.burn&&Math.random()<.22) part({x:m.x+rnd(-12,12)*z,y:m.y-rnd(4,28)*z,vy:-55,col:'#ff8a3a',d:.4,r:4,k:'flame'}); if (m.st.poison&&Math.random()<.12) part({x:m.x+rnd(-12,12)*z,y:m.y-rnd(4,28)*z,vy:-32,col:'#a8d84a',d:.6,r:3.5,k:'bub'}); if (m.st.slow) { c.globalAlpha=.4; ell(c,m.x,m.y,20*z,8*z,'#a5dcff',null); c.globalAlpha=1; }
 }
 function mobTag(c,m) { // barra e nome: só de quem está ferido, na mira ou é chefe
+  const ml=males(m); ml.forEach((k,i)=>{ const X=m.x+(i-(ml.length-1)/2)*11, Y=m.y+(m.T.boss?-2:-1); c.fillStyle='rgba(42,22,30,.9)'; c.fillRect(X-5,Y-1,10,8); c.fillStyle=COR_MAL[k]; c.fillRect(X-3.6,Y+.4,7.2,5.2); if (k==='sangue'&&m.sg>1) label(c,m.sg,X,Y+6,'#ffffff',9); });
   const T=m.T, on=P.target===m; if (!T.boss&&(m.gh<T.hp||on)) lifeBar(c,m.x,m.y+8,38,4.600,m.hp/T.hp,m.gh/T.hp,'#f0503f'); if (T.boss?!(m.angry>0):on) label(c,`${T.n} · ${T.lv}`,m.x,m.y+(T.boss?22:27),T.boss?'#ffd98a':T.lv>S.lv+5?'#ffb3a5':'#fff',T.boss?14:11.5);
 }
 function drawCorpse(c,m) { // voa girando, clareia e some
