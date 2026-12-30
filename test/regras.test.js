@@ -57,7 +57,7 @@ test('todas as habilidades ativas podem ser usadas, com a mana descontada', () =
   const { no } = comHeroi();
   const falhas = no(`enterMap('campos'); S.lv=50; Object.keys(CLASSES).flatMap(c => { S.cls=c; S.inv=[makeEq(CLASSES[c].weap[0]+'4',1)]; S.eq={arma:S.inv[0].u}; classSkills().forEach(s => S.skills[s]=1); delete S.skills.eco;
     return CLASSES[c].sk.filter(s => SK[s].t!=='pas'&&SK[s].t!=='aura').filter(s => { calc(); mobs=[]; P.hp=D.hpM; P.sp=D.spM; P.inv=99; P.cds={}; P.cast=null; P.sw=null; P.queue=null; P.target=spawn('sorvete',P.x+30,P.y);
-      const sp=P.sp; useSkill(s); for (let i=0;i<90&&!P.cds[s];i++) tick(1/30); const usou=P.cds[s]>0&&P.sp<sp; for (let i=0;i<30;i++) tick(1/30); return !usou; }); })`);
+      const sp=P.sp; useSkill(s); for (let i=0;i<90&&!P.cds[s];i++) tick(1/30); const usou=P.cds[s]>0&&(P.sp<sp||!SK[s].sp); for (let i=0;i<30;i++) tick(1/30); return !usou; }); })`);
   assert.deepEqual(falhas, []);
 });
 test('cair em combate custa experiência, não itens, e devolve o herói à vila', () => {

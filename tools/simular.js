@@ -5,7 +5,7 @@ const { comHeroi } = require(path.join(path.resolve(process.argv[2] || path.join
 const PREP = `
 function montar(cls, op={}) {
   S.cls=cls; S.lv=50; S.job=30; S.spts=62; S.skills={}; S.inv=[]; S.eq={}; const C=CLASSES[cls], L=lineage(cls), novo=typeof MECANICA!=='undefined';
-  for (const s of ['arma','corpo','cabeca','capa','escudo','botas','amuleto']) { const id=s==='arma'?C.weap[0]+4:s+4; if (ITEMS[id]) { const it=makeEq(id,0); it.r=5; S.inv.push(it); S.eq[s]=it.u; } }
+  for (const s of ['arma','corpo','cabeca','capa','botas','amuleto',...(typeof LINHAS!=='undefined'?['anel','mao']:[])]) { const id=s==='arma'?C.weap[0]+4:s==='anel'?(C.rec.int>=4?'anelB4':'anel4'):s==='mao'?({arco:'aljava',cajado:'livro',baralho:'aljava'}[C.weap[0]]||'escudo')+4:s+4; if (ITEMS[id]) { const it=makeEq(id,0); it.r=5; S.inv.push(it); S.eq[s]=it.u; } }
   S.pts=0; for (let l=2;l<=50;l++) S.pts+=pointsAt(l); S.pts+=12; for (const k in S.stats) S.stats[k]=3; autoStats();
   const sobe=(id,n)=>{ while (S.spts>0&&(S.skills[id]||0)<Math.min(n,SK[id].max)) { S.skills[id]=(S.skills[id]||0)+1; S.spts--; } };
   const t2=C.sk, t1=CLASSES[L[1]].sk, at=i=>SK[i].t!=='pas'&&SK[i].t!=='aura'&&SK[i].t!=='buff';

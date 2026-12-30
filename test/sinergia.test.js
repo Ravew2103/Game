@@ -39,7 +39,7 @@ test('Supernova gasta as Estrelas e a força cresce com elas', () => {
 });
 test('escudo absorve o dano antes da vida', () => {
   const { no } = novo('devoto', 'S.skills={};');
-  const r = no("(()=>{ const a=alvo(); const v=P.hp; escudo(1e9); const e=P.esc; hurtP(50,a,{sure:true}); return [P.hp===v,P.esc<e]; })()");
+  const r = no("(()=>{ const a=alvo(); const v=P.hp; escudo(1e9); const e=P.esc; hurtP(50,a,{sure:true,leve:true}); return [P.hp===v,P.esc<e]; })()");
   assert.deepEqual(r, [true, true]);
 });
 test('variação só vale no nível 2 e muda a habilidade', () => {

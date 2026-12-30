@@ -28,7 +28,7 @@ const BONUS = {
   pd:['Esquiva perfeita','%'], boss:['Dano contra chefes','%'], pot:['Efeito das poções','%'], res:['Redução de dano','%'],
   d_fogo:['Dano contra Fogo','%'], d_agua:['Dano contra Água','%'], d_terra:['Dano contra Terra','%'], d_vento:['Dano contra Vento','%'], d_sombra:['Dano contra Sombra','%'], d_neutro:['Dano contra Neutro','%'],
   p_burn:['Chance de queimar ao atacar','%'], p_poison:['Chance de envenenar ao atacar','%'], p_stun:['Chance de atordoar ao atacar','%'], p_slow:['Chance de causar lentidão ao atacar','%'] };
-const bonusText = (b, k=1) => Object.entries(b).map(([i,v]) => i === 'el' ? `Arma vira ${ELEMENTS[v].n}` : `${BONUS[i][0]} ${v*k>=0?'+':''}${Math.round(v*k*10)/10}${BONUS[i][1]}`).join(', ');
+const bonusText = (b, k=1) => Object.entries(b).map(([i,v]) => i === 'el' ? `Arma vira ${ELEMENTS[v].n}` : `${BONUS[i][0]} ${v*k>=0?'+':''}${String(Math.round(v*k*10)/10).replace('.',',')}${BONUS[i][1]}`).join(', ');
 
 // ===== Marcos de atributo =====
 // Bônus extra a cada 5 e/ou a cada 10 pontos. Vale o total: base, equipamentos, cartas, passivas e buffs.
@@ -126,7 +126,7 @@ const AFIXOS = {
   arma:{atkP:[4,10],matkP:[4,10],crit:[3,8],critD:[8,22],aspdP:[3,8],boss:[6,16],leech:[1,3],cdP:[4,10],hit:[6,16]},
   resto:{hpP:[4,10],spP:[5,14],def:[5,14],flee:[4,12],regen:[12,34],crit:[2,5],cdP:[3,7],spd:[2,6],dropP:[5,14],xpP:[4,10],pot:[8,22],str:[2,6],agi:[2,6],vit:[2,6],int:[2,6],dex:[2,6],luk:[2,6]} };
 function sorteiaBonus(slot,t,q) { const L=AFIXOS[slot==='arma'?'arma':'resto'], ks=Object.keys(L), x={}, f=.45+t*.1375; for (let i=0;i<RAR[q].k;i++) { const k=ks.splice(Math.random()*ks.length|0,1)[0], [a,b]=L[k]; x[k]=Math.max(1,Math.round((a+Math.random()*(b-a))*f*(q===3?1.15:1))); } return x; }
-const REFINE_RATE = [100,100,100,100,75,60,45,35,25,15], refineCost = (it,r) => Math.round((40+TIER_PRICE[it.t]*.12)*(r+1));
+const REFINE_RATE = [100,100,100,100,75,60,45,35,25,15], refineCost = (it,r) => Math.round((40+TIER_PRICE[it.uni||it.conj?faixa(S.lv):it.t]*.12)*(r+1));
 
 const USE = {
   p1:{n:'Suco de Maçã',hp:70,price:15,d:'Recupera 70 de vida',c:'#e2574c'}, p2:{n:'Suco de Pitanga',hp:240,price:55,d:'Recupera 240 de vida',c:'#c22f58'},
@@ -168,8 +168,10 @@ for (const [id,m] of Object.entries(MOBS)) {
   m.rg = m.rg || 42; m.size = m.boss ? 2.1 : 1;
   forca(m, m.lv);
 }
+// Com anel, mão esquerda, dons e itens únicos o herói cresce mais: a vida dos monstros acompanha
+function folego(m,lv) { return m.boss ? (lv<20?1:lv<30?1.1:lv<40?1.7:lv<50?1.5:1.4) : lv<20?1:1.1; }
 function forca(m, lv) { // vida, ataque, experiência e defesa para um nível
-  m.lv = lv; m.hp = Math.round((30+lv*14+lv*lv*1.3)*m.hm); m.atk = Math.round((5+lv*3+lv*lv*.03)*m.am);
+  m.lv = lv; m.hp = Math.round((30+lv*14+lv*lv*1.3)*m.hm*folego(m,lv)); m.atk = Math.round((5+lv*3+lv*lv*.03)*m.am*(m.boss&&lv>=30?1.12:1));
   m.xp = Math.round((7+3*Math.pow(lv,1.6))*(m.boss?14:(.6+m.hm*.4))); m.def = lv*(m.boss?1.6:.8); return m;
 }
 // ===== Mundo Desperto: abre ao vencer o Dragão Algodão. Cada nível fortalece todos os mapas e traz uma regra extra =====

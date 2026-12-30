@@ -3,8 +3,8 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const { carregar } = require('../tools/carregar.js');
 const { no } = carregar();
 
-test('quantidades anunciadas: 16 classes, 118 habilidades, 20 monstros e 6 mapas', () => {
-  assert.deepEqual(no('[CLASSES,SK,MOBS,MAPS].map(o=>Object.keys(o).length)'), [16, 118, 20, 6]);
+test('quantidades anunciadas: 27 classes, 202 habilidades, 20 monstros e 6 mapas', () => {
+  assert.deepEqual(no('[CLASSES,SK,MOBS,MAPS].map(o=>Object.keys(o).length)'), [27, 202, 20, 6]);
 });
 test('cada classe evolui de uma classe do nível anterior e usa armas que existem', () => {
   assert.deepEqual(no(`Object.entries(CLASSES).filter(([,c]) => c.tier ? !CLASSES[c.from] || CLASSES[c.from].tier !== c.tier-1 : c.from).map(e => e[0])`), []);

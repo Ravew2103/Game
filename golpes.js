@@ -92,7 +92,7 @@ function esquiva() {
   if (!x&&!y) { // sem direção: sai do perigo pelo lado mais curto; sem perigo, se afasta do alvo
     const ruim=p=>warns.filter(w=>dentro(w,p,10)).length+pocas.filter(z=>Math.hypot(p.x-z.x,(p.y-z.y)*SQ)<z.r).length, m=P.target||nearest(160), base=m?Math.atan2(P.y-m.y,P.x-m.x):P.face<0?Math.PI:0; let bv=1e9;
     for (const e of [0,.785,-.785,1.571,-1.571,2.356,-2.356,3.142]) { const a=base+e, v=ruim({x:P.x+Math.cos(a)*ROLA.dist,y:P.y+Math.sin(a)*ROLA.dist})+Math.abs(e)*.01; if (v<bv) { bv=v; x=Math.cos(a); y=Math.sin(a); } } }
-  const L=Math.hypot(x,y)||1; P.roll={x:x/L,y:y/L,t:0}; P.cds.roll=ROLA.cd; P.cast=null; P.sw=null; P.queue=null; P.tx=null; P.sit=false; if (Math.abs(x)>.1) P.face=x<0?-1:1; SFX.swing('adaga',2); puffs(P.x,P.y,5,18,dustCol(),60);
+  const L=Math.hypot(x,y)||1; P.roll={x:x/L,y:y/L,t:0}; P.cds.roll=ROLA.cd*recargaRola(); rolou(); P.cast=null; P.sw=null; P.queue=null; P.tx=null; P.sit=false; if (Math.abs(x)>.1) P.face=x<0?-1:1; SFX.swing('adaga',2); puffs(P.x,P.y,5,18,dustCol(),60);
 }
 function updateRoll(dt) { // devolve true enquanto rola
   const r=P.roll; if (!r) return false; const v=ROLA.dist/ROLA.d*dt; P.x+=r.x*v; P.y+=r.y*v; collide(P,9); if ((r.t*60|0)%3===0) ghost(P,.2,'#bfe8ff'); r.t+=dt; if (r.t>=ROLA.d) { P.roll=null; P.retirada=time+4; } return true;

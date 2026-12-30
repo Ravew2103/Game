@@ -12,17 +12,21 @@ de build. As fontes vêm do Google Fonts; sem internet, o jogo usa as do sistema
 
 ## O que tem
 
-- **16 classes** em três níveis: o Aprendiz evolui para uma de cinco classes, e
-  cada uma delas para outras duas. São 118 habilidades, e não há pontos para todas.
+- **27 classes** em três níveis: o Aprendiz evolui para uma de sete classes, e cada
+  uma delas para outras duas ou três. São 202 habilidades, e não há pontos para todas.
+  Várias classes têm regra própria: ajudantes, armadilhas, dado, dano guardado, custo em vida.
 - **Poucos botões, muitas combinações**: a barra tem quatro habilidades. O resto da
   montagem decide o que elas fazem: uma aura sempre ligada, duas variações para cada
   ativa (a partir do nível 2), passivas que mudam regras e um golpe final por classe.
   Elementos e males reagem entre si. A tela de habilidades mostra o que combina.
-- **Seis atributos**, com bônus extras ao alcançar marcos de 5 em 5 ou de 10 em 10.
+- **Nove atributos**, com marcos de 5 em 5 e de 10 em 10. Com 30 pontos em um deles,
+  você escolhe um dom entre dois; até três ficam ligados. A ficha explica cada número
+  e mostra de onde ele vem.
 - **Seis mapas**: a vila e cinco áreas de caça, cada uma com um chefe.
 - **20 monstros**, cada um com a própria carta, e seis combos de cartas.
-- **Equipamentos** em seis partes do corpo, com quatro raridades, bônus sorteados,
-  espaços para cartas e refino até +10.
+- **216 equipamentos** em oito partes do corpo: 45 itens únicos que mudam regras, sete
+  conjuntos de três peças e várias linhas por faixa de nível, com quatro raridades,
+  bônus sorteados, espaços para cartas e refino até +10. O álbum mostra quem solta cada um.
 - **Combate com aviso e esquiva**: a marca vermelha no chão mostra onde o golpe vai
   cair. Cada chefe tem os próprios golpes, e várias espécies têm um truque.
 - **24 missões** em sequência e, depois delas, contratos de caça sem fim.
@@ -62,6 +66,9 @@ escopo, então a ordem importa.
 | --- | --- |
 | `data.js` | classes, habilidades, itens, monstros, mapas e missões |
 | `sinergia.js` | auras, variações, passivas novas, reações e golpes finais |
+| `atributos.js` | atributos novos, marcos, dons e o texto da ficha |
+| `oficios.js` | onze classes, ajudantes, armadilhas e regras próprias delas |
+| `tesouros.js` | linhas de itens, itens únicos, conjuntos e os efeitos deles |
 | `art.js`, `sprites.js` | funções de desenho, ícones e quadros de animação |
 | `weapons.js`, `hero.js`, `mobs.js` | desenho das armas, dos heróis e dos monstros |
 | `fx.js` | efeitos visuais e sons |
@@ -69,7 +76,9 @@ escopo, então a ordem importa.
 | `engine.js` | regras: combate, experiência, missões e evolução |
 | `golpes.js` | avisos no chão, golpes dos chefes, truques dos monstros e esquiva |
 | `render.js` | desenho da cena e câmera |
+| `arteitens.js` | desenho dos itens, armas, símbolos e efeitos novos |
 | `ui.js` | janelas, entrada, salvamento e laço principal |
+| `fichas.js` | janelas de herói, bolsa, loja, álbum e derreter repetidos |
 
 Para ajustar o equilíbrio ou criar conteúdo, comece pelo `data.js`. Um monstro
 novo também precisa de um desenho em `mobs.js`, e um chefe novo, de um golpe em
@@ -85,3 +94,6 @@ Precisa do Node 20 ou mais novo, sem instalar pacotes. Os testes carregam os
 arquivos do jogo com um navegador de mentira (`tools/carregar.js`) e conferem as
 tabelas de `data.js`, as regras e o salvamento. Eles não conferem o desenho: isso
 ainda se vê abrindo o jogo.
+
+Para o equilíbrio, `node tools/simular.js` mede o dano de cada classe final e
+`node tools/chefes.js . classe 5` põe um robô que esquiva contra os cinco chefes.

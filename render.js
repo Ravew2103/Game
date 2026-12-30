@@ -35,7 +35,7 @@ const heroTop = () => { const h=lookNow||heroLook(); return (h.head!=null?[70,72
 function heroBars(c) { // vida (e mana, mais fina) sobre a cabeça
   if (P.dead) return; const y=P.y-heroTop()-11, k=P.hp/D.hpM, low=k<.3; let col=k>.55?'#5fd04f':low?'#f2453a':'#ffb52e'; if (low&&Math.sin(time*11)>0) col='#ff8a78';
   lifeBar(c,P.x,y,50,6,k,P.gh/D.hpM,col); lifeBar(c,P.x,y+9,42,2.4,P.sp/D.spM,0,'#4fa8f0');
-  if (P.esc>0) { const u=Math.min(1,P.esc/(D.hpM*.35)); c.fillStyle='#ffe9a8'; c.fillRect(P.x-25,y-4,50*u,2.6); }
+  if (P.esc>0) { const u=Math.min(1,P.esc/(D.hpM*D.escMax)); c.fillStyle='#ffe9a8'; c.fillRect(P.x-25,y-4,50*u,2.6); }
   const C=CARGAS[S.cls]; if (C) for (let i=0;i<CARGA_MAX;i++) { const on=i<(P.carga||0), X=P.x+(i-2)*10; c.fillStyle='rgba(42,22,30,.85)'; c.fillRect(X-4,y-14,8,8); c.fillStyle=on?C[2]:'#6a5560'; c.fillRect(X-2.6,y-12.6,5.2,5.2); }
   if (P.cast) { const q=P.cast.t/P.cast.d; const y=P.y-heroTop()-(CARGAS[S.cls]?21:11); lifeBar(c,P.x,y-12,46,5,q,0,elCol(skAtual(P.cast.id).el)); label(c,SK[P.cast.id].n,P.x,y-17,'#ffffff',11.5); }
 }
@@ -64,6 +64,7 @@ function drawMob(c,m) {
   if (m.st.stun) for (let i=0;i<3;i++) star(c,m.x+Math.cos(time*5+i*2.1)*15*z,m.y-h+Math.sin(time*5+i*2.1)*4,4.5,'#ffe27a'); if (m.st.burn&&Math.random()<.22) part({x:m.x+rnd(-12,12)*z,y:m.y-rnd(4,28)*z,vy:-55,col:'#ff8a3a',d:.4,r:4,k:'flame'}); if (m.st.poison&&Math.random()<.12) part({x:m.x+rnd(-12,12)*z,y:m.y-rnd(4,28)*z,vy:-32,col:'#a8d84a',d:.6,r:3.5,k:'bub'}); if (m.st.slow) { c.globalAlpha=.4; ell(c,m.x,m.y,20*z,8*z,'#a5dcff',null); c.globalAlpha=1; }
 }
 function mobTag(c,m) { // barra e nome: só de quem está ferido, na mira ou é chefe
+  if (m.div>0) { const v=Math.min(1,m.divT/4); c.fillStyle='rgba(42,22,30,.9)'; c.fillRect(m.x-13,m.y+(m.T.boss?8:9),26,6); c.fillStyle='#c9a2ff'; c.fillRect(m.x-11.6,m.y+(m.T.boss?9.4:10.4),23.2*v,3.2); }
   const ml=males(m); ml.forEach((k,i)=>{ const X=m.x+(i-(ml.length-1)/2)*11, Y=m.y+(m.T.boss?-2:-1); c.fillStyle='rgba(42,22,30,.9)'; c.fillRect(X-5,Y-1,10,8); c.fillStyle=COR_MAL[k]; c.fillRect(X-3.6,Y+.4,7.2,5.2); if (k==='sangue'&&m.sg>1) label(c,m.sg,X,Y+6,'#ffffff',9); });
   const T=m.T, on=P.target===m; if (!T.boss&&(m.gh<T.hp||on)) lifeBar(c,m.x,m.y+8,38,4.600,m.hp/T.hp,m.gh/T.hp,'#f0503f'); if (T.boss?!(m.angry>0):on) label(c,`${T.n} · ${T.lv}`,m.x,m.y+(T.boss?22:27),T.boss?'#ffd98a':T.lv>S.lv+5?'#ffb3a5':'#fff',T.boss?14:11.5);
 }
@@ -81,6 +82,7 @@ function drawShot(c,s) {
   else if (v==='gelo') { poly(c,[[17,0],[3,-6],[-13,-3],[-9,0],[-13,4],[3,6]],'#9fdcf7','#3a7fae'); poly(c,[[15,0],[2,-3.500],[-7,-1],[2,0]],'#ffffff',null); }
   else if (v==='luz') { c.rotate(s.t*8); star(c,0,0,10,'#fff3b8','#e0a52e'); }
   else if (v==='lanca') { path(c,'M26 0L10 -6L-24 -2L-24 2L10 6Z','#ffe27a','#b9791c'); path(c,'M23 0L9 -2.500L-20 -.5L-20 .5L9 2.500Z','#ffffff',null); }
+  else if (v==='carta') { c.rotate(s.t*11); rr(c,-6,-8,12,16,2,'#fffaf0','#4a2f2a'); star(c,0,0,4,'#e2574c',null); }
   else { ell(c,0,0,7,7,col,shade(col,-.45)); ell(c,-1.500,-1.500,3.6,3.6,shade(col,.7),null); }
   c.restore();
 }
@@ -90,7 +92,7 @@ function drawDrop(c,o) {
   if (o.t<0) return; const u=Math.min(1,o.t*2.6), h=Math.abs(Math.sin(Math.min(1,u*1.5)*Math.PI))*(u<.667?30:9)+Math.sin(time*4+o.x)*1.5, y=o.y-5-h; shadow(c,o.x,o.y+3,7);
   if (o.kind==='money') { ell(c,o.x,y,6,5.5,'#b9763e'); c.beginPath(); c.ellipse(o.x,y-2.5,6,3.5,0,Math.PI,TAU); c.closePath(); done(c,'#e8c98f'); }
   else if (o.kind==='card') { c.save(); c.globalCompositeOperation='lighter'; glow(c,o.x,y-4,30,'#ffe27a',.8); c.restore(); rr(c,o.x-6,y-12,12,17,2,'#fff8ea'); star(c,o.x,y-4,4,'#f0a43a'); }
-  else if (o.kind==='eq') { const R=o.it.q>1?RAR[o.it.q].c:null; if (R) { c.save(); c.globalCompositeOperation='lighter'; const w=o.it.q===3?13:9, g=c.createLinearGradient(0,y-(o.it.q===3?150:95),0,y); g.addColorStop(0,hexA(R,0)); g.addColorStop(1,hexA(R,.75+Math.sin(time*5)*.12)); c.fillStyle=g; c.fillRect(o.x-w/2,y-150,w,150); c.restore(); } c.save(); c.globalCompositeOperation='lighter'; glow(c,o.x,y-2,22,TIER_COL[ITEMS[o.it.id].t],.7); c.restore(); rr(c,o.x-7,y-7,14,12,3,TIER_COL[ITEMS[o.it.id].t]); rr(c,o.x-2,y-4,4,5,1,'#fff'); }
+  else if (o.kind==='eq') { const R=o.it.q>1?corItem(o.it):null; if (R) { c.save(); c.globalCompositeOperation='lighter'; const w=o.it.q===3?13:9, g=c.createLinearGradient(0,y-(o.it.q===3?150:95),0,y); g.addColorStop(0,hexA(R,0)); g.addColorStop(1,hexA(R,.75+Math.sin(time*5)*.12)); c.fillStyle=g; c.fillRect(o.x-w/2,y-150,w,150); c.restore(); } c.save(); c.globalCompositeOperation='lighter'; glow(c,o.x,y-2,22,TIER_COL[ITEMS[o.it.id].t],.7); c.restore(); rr(c,o.x-7,y-7,14,12,3,TIER_COL[ITEMS[o.it.id].t]); rr(c,o.x-2,y-4,4,5,1,'#fff'); }
   else if (o.kind==='use') { ell(c,o.x,y,5.5,6,USE[o.id].c); rr(c,o.x-2.5,y-10,5,5,1,'#eaf6fa'); } else if (o.kind==='ore') poly(c,[[o.x-6,y+3],[o.x-3,y-6],[o.x+5,y-5],[o.x+6,y+4]],'#8fa8c2'); else rr(c,o.x-5,y-6,10,10,4,'#c9b38e');
 }
 
@@ -120,10 +122,11 @@ function draw() {
   const world=()=>{ c.setTransform(DPR,0,0,DPR,0,0); c.translate(W/2+jx,H*.52+jy); if (tilt) c.rotate(tilt); c.scale(zz,zz); c.translate(-mx,-my); }, flat=()=>c.setTransform(DPR,0,0,DPR,0,0);
   const V=[mx-vw-14,my-vh*.52-14,mx+vw+14,my+vh*.48+14], vis=o=>o.x>V[0]-110&&o.x<V[2]+110&&o.y>V[1]-20&&o.y<V[3]+130;
   flat(); c.fillStyle=G.T.pal[1]; c.fillRect(0,0,W,H); world(); const list=[];
-  for (const o of mobs) if (vis(o)) list.push([o.y,()=>drawMob(c,o)]); for (const o of npcs) if (vis(o)) list.push([o.y,()=>drawNpc(c,o)]); for (const o of drops) if (vis(o)) list.push([o.y,()=>drawDrop(c,o)]); for (const o of corpses) list.push([o.y,()=>drawCorpse(c,o)]); list.push([P.y,()=>drawHero(c)]);
+  for (const o of mobs) if (vis(o)) list.push([o.y,()=>drawMob(c,o)]); for (const o of aliados) if (vis(o)&&!o.trap) list.push([o.y,()=>drawAliado(c,o)]); for (const o of npcs) if (vis(o)) list.push([o.y,()=>drawNpc(c,o)]); for (const o of drops) if (vis(o)) list.push([o.y,()=>drawDrop(c,o)]); for (const o of corpses) list.push([o.y,()=>drawCorpse(c,o)]); list.push([P.y,()=>drawHero(c)]);
   drawScenery(c,V,{list,under:()=>{
     for (const p of portals) if (vis(p)) drawPortal(c,p);
     for (const z of zones) { const a=Math.min(1,(z.d-z.t)*2,z.t*5); c.globalAlpha=.26*a; ell(c,z.x,z.y,z.r,z.r*.7,z.col,null); c.globalAlpha=.9*a; c.setLineDash([12,9]); c.lineDashOffset=-time*40; c.beginPath(); c.ellipse(z.x,z.y,z.r,z.r*.7,0,0,TAU); c.strokeStyle=shade(z.col,.4); c.lineWidth=3; c.stroke(); c.setLineDash([]); c.globalAlpha=1; }
+    for (const a of aliados) if (a.trap&&vis(a)) drawArmadilha(c,a);
     drawAvisos(c);
     for (const f of fxU) FXD[f.type](c,f,Math.min(1,f.t/f.d)); c.globalAlpha=1;
     if (P.cast) glyphRing(c,P.x,P.y,38+Math.min(1,P.cast.t*5)*8,elCol(SK[P.cast.id].el),.9,time*2.4);

@@ -12,7 +12,7 @@ for (const id in SK) if (SK[id].t==='buff') SK[id].t='aura';
 
 // ----- Habilidades novas -----
 const nova = (c,...l) => CLASSES[c].sk.push(...l);
-const pas = (id,n,o) => sk(id,n,'pas',{b:{},...o}), p1 = v => Math.round(v*10)/10;
+const pas = (id,n,o) => sk(id,n,'pas',{b:{},...o}), p1 = v => String(Math.round(v*10)/10).replace('.',',');
 nova('aprendiz', pas('embalo','Embalo',{ d:l=>`Depois de usar uma habilidade, o próximo ataque básico causa +${p1(20+12*l)}% de dano`, usa:['basico'] }),
   pas('treinado','Olho Treinado',{ d:l=>`+${p1(5*l)}% de dano em quem está marcado ou sangrando`, usa:['marca','sangue'] }));
 nova('guarda',
@@ -92,6 +92,8 @@ for (const i of ['nevasca','tormenta','meteoro']) { SK[i].m*=.78; SK[i].ml*=.78;
 SK.danca.em=.35;
 // O jeito de jogar de cada classe final, em uma frase
 const MECANICA = {
+  guarda:'Aguenta de perto. Bate forte, atordoa e protege.', arcanista:'Magias de longe. Combine elementos para causar reações.', batedor:'Flechas de longe. Marca o alvo e escolhe a distância.', gatuno:'Rápido e crítico. Vive de sangramento, veneno e esquiva.',
+  devoto:'Cura, escudo e dano sagrado. Difícil de derrubar.', artesao:'Atordoa com ferramentas e deixa engenhocas lutando por você.', andarilho:'Um bicho luta ao seu lado enquanto você chama o próximo golpe.',
   solar:'Atordoe e marque. O escudo que você junta vira dano na Aurora.', urso:'Faça sangrar. Cada sangramento deixa o Dilacerar mais forte.',
   tempestario:'Sobreponha zonas e provoque reações. O Olho do Furacão faz todas explodirem.', astronomo:'Alternar habilidades guarda Estrelas. A Supernova gasta todas.',
   falcoeiro:'Marque o alvo. O falcão e a Revoada caçam quem está marcado.', trovador:'Ataque básico logo depois de habilidade dá Ritmo. O Grande Finale gasta tudo.',
@@ -124,19 +126,19 @@ const chanceMal = (st,l) => Math.min(100,st[1]+(st[0]==='stun'?0:2*l));
 const runaAtiva = id => RUNAS[id]&&(S.skills[id]||0)>=RUNA_NV&&S.runas&&S.runas[id]!=null ? RUNAS[id][S.runas[id]] : null;
 // A habilidade como ela está agora, com a variação escolhida e a aura
 function skAtual(id, ru=runaAtiva(id)) {
-  const s=SK[id]; let q=s; if (ru) { const v=ru[1]; q={...s,...(v.st?{st:v.st}:{}),...(v.el?{el:v.el}:{}),runa:v}; q.hits=s.hits+(v.h||0); q.cd=s.cd*(v.cdx||1); q.cast=s.cast*(v.castx??1); if (s.r) q.r=Math.round(s.r*(v.rx||1)); if (s.m) { q.m=s.m*(v.mm||1); q.ml=s.ml*(v.mm||1); } if (v.crit) q.crit=(s.crit||0)+v.crit; if (v.leech) q.leech=(s.leech||0)+v.leech; if (v.healz) q.healz=v.healz; }
+  const s=SK[id]; let q=s; if (ru) { const v=ru[1]; q={...s,...(v.st?{st:v.st}:{}),...(v.el?{el:v.el}:{}),runa:v}; q.hits=s.hits+(v.h||0); q.cd=s.cd*(v.cdx||1); q.cast=s.cast*(v.castx??1); if (s.r) q.r=Math.round(s.r*(v.rx||1)); if (s.m) { q.m=s.m*(v.mm||1); q.ml=s.ml*(v.mm||1); } if (v.crit) q.crit=(s.crit||0)+v.crit; if (v.leech) q.leech=(s.leech||0)+v.leech; if (v.healz) q.healz=v.healz; if (v.durx) q.dur=s.dur*v.durx; if (v.cadx) q.cad=s.cad*v.cadx; }
   if (s.t==='ground') { const g=S.aura==='moncao'&&tem('moncao')?1.25:1, d=1+.08*tem('persiste'); if (g*d!==1) q={...q,r:Math.round(q.r*g),dur:q.dur*d}; } return q;
 }
 const EM_QUEM = { burn:'em quem está queimando', slow:'em lentos', poison:'em envenenados', stun:'em atordoados', sangue:'em quem sangra', marca:'em marcados' };
 function runaTexto(v,lv=1) { const L=[], pc=k=>`${k>1?'+':''}${Math.round((k-1)*100)}%`;
   if (v.el) L.push(`Dano vira ${ELEMENTS[v.el].n}`); if (v.mm) L.push(`${pc(v.mm)} de força`); if (v.h) L.push(`+${v.h} golpe${v.h>1?'s':''}`); if (v.h2) L.push(`Repete com ${Math.round(v.h2*100)}% da força`); if (v.cdx) L.push(`${pc(v.cdx)} de recarga`); if (v.castx!=null) L.push(v.castx?`${pc(v.castx)} de conjuração`:'Sem conjuração'); if (v.rx) L.push(`${pc(v.rx)} de área`);
-  if (v.crit) L.push(`+${v.crit}% de crítico`); if (v.leech) L.push(`Rouba +${v.leech}% de vida`); if (v.healz) L.push('Cura mais que o dobro'); if (v.st) L.push(`${chanceMal(v.st,lv)}% de chance de ${v.st[0]==='stun'?'atordoar':'causar '+STATUS[v.st[0]]}`); if (v.marca) L.push(`Marca por ${v.marca}s`); if (v.sangue) L.push(`Causa ${v.sangue} sangramento${v.sangue>1?'s':''}`); if (v.esc) L.push(`Dá escudo de ${v.esc}% da vida`); if (v.carga) L.push(`+${v.carga} ${(CARGAS[S.cls]||['carga'])[0]}`); if (v.vs) L.push(`${pc(v.vs[1])} de dano ${EM_QUEM[v.vs[0]]}`); return L.join('. '); }
+  if (v.crit) L.push(`+${v.crit}% de crítico`); if (v.leech) L.push(`Rouba +${v.leech}% de vida`); if (v.healz) L.push('Cura mais que o dobro'); if (v.durx) L.push(`Dura ${pc(v.durx)}`); if (v.cadx) L.push(`Ataca ${Math.round((1/v.cadx-1)*100)}% mais rápido`); if (v.st) L.push(`${chanceMal(v.st,lv)}% de chance de ${v.st[0]==='stun'?'atordoar':'causar '+STATUS[v.st[0]]}`); if (v.marca) L.push(`Marca por ${v.marca}s`); if (v.sangue) L.push(`Causa ${v.sangue} sangramento${v.sangue>1?'s':''}`); if (v.esc) L.push(`Dá escudo de ${v.esc}% da vida`); if (v.carga) L.push(`+${v.carga} ${(CARGAS[S.cls]||['carga'])[0]}`); if (v.vs) L.push(`${pc(v.vs[1])} de dano ${EM_QUEM[v.vs[0]]}`); return L.join('. '); }
 
 // O que cada habilidade cria e aproveita, contando a variação
 function etiquetas(id) { const s=skAtual(id), v=s.runa||{}, c=new Set(SK[id].cria||[]), u=new Set(SK[id].usa||[]), b=SK[id].b||{};
-  if (s.st) c.add(s.st[0]); if (v.marca) c.add('marca'); if (v.sangue) c.add('sangue'); if (v.esc) c.add('escudo'); if (v.carga) c.add('carga'); if (v.vs) u.add(v.vs[0]); if (s.t==='ground') c.add('zona'); if (s.t==='heal'||s.healz||s.leech||b.leech) c.add('cura'); if ((s.crit||0)>=10||b.crit) c.add('critico');
+  if (s.st) c.add(s.st[0]); if (v.marca) c.add('marca'); if (v.sangue) c.add('sangue'); if (v.esc) c.add('escudo'); if (v.carga) c.add('carga'); if (v.vs) u.add(v.vs[0]); if (s.t==='ground') c.add('zona'); if (s.esc) c.add('escudo'); if (s.gasta==='ajudantes') u.add('ajudante'); if (s.gasta==='armadilhas') u.add('armadilha'); if (s.gasta==='divida') u.add('tempo'); if (s.t==='heal'||s.healz||s.leech||b.leech) c.add('cura'); if ((s.crit||0)>=10||b.crit) c.add('critico');
   for (const k in b) if (k.startsWith('p_')) c.add(k.slice(2));
-  if (s.gasta) (s.gasta==='males'?MALES:s.gasta==='zonas'?['zona']:[s.gasta]).forEach(k=>u.add(k));
+  if (s.gasta) (s.gasta==='males'?MALES:s.gasta==='zonas'?['zona']:['ajudantes','armadilhas','divida'].includes(s.gasta)?[]:[s.gasta]).forEach(k=>u.add(k));
   if (s.t!=='pas'&&s.t!=='aura'&&s.t!=='heal') { if (s.el==='fogo') { u.add('slow'); u.add('poison'); c.add('reacao'); } if (s.el==='vento') { u.add('slow'); u.add('burn'); c.add('reacao'); } }
   return {cria:[...c],usa:[...u]}; }
 function combina(id) { const a=etiquetas(id), L=[]; for (const o of classSkills()) { if (o===id) continue; const b=etiquetas(o), k=[...a.usa.filter(t=>b.cria.includes(t)),...a.cria.filter(t=>b.usa.includes(t))]; if (k.length) L.push({id:o,por:[...new Set(k)]}); } return L.sort((x,y)=>!!S.skills[y.id]-!!S.skills[x.id]||y.por.length-x.por.length); }
@@ -145,18 +147,18 @@ function combina(id) { const a=etiquetas(id), L=[]; for (const o of classSkills(
 const tem = id => { const l=S.skills[id]; return l?skEff(l):0; };
 const males = m => MALES.filter(k=>m.st[k]>0);
 const bate = (m,mult,el,o={}) => hurtMob(m,{mult,mag:D.matk>D.atk,el,quiet:1,re:1,sure:1,...o});
-const vizinhos = (m,r) => mobs.filter(q=>q!==m&&q.hp>0&&dist(q,m)<r);
+const vizinhos = (m,r) => mobs.filter(q=>q!==m&&q.hp>0&&dist(q,m)<r).sort((a,b)=>dist(a,m)-dist(b,m)); // do mais perto ao mais longe
 const espera = (k,s) => { if ((P.esp[k]||0)>time) return false; P.esp[k]=time+s; return true; };
 const adianta = s => { for (const k in P.cds) if (SK[k]) P.cds[k]=Math.max(0,P.cds[k]-s); };
-function sangra(m,n=1) { if (m.hp<=0) return; m.sg=Math.min(SANGUE_MAX,(m.st.sangue>0?m.sg||0:0)+n); m.st.sangue=6; }
-function marca(m,s) { if (m.hp>0) m.st.marca=Math.max(m.st.marca||0,s); }
+function sangra(m,n=1) { if (m.hp<=0) return; m.sg=Math.min(tenho('facapao')?8:SANGUE_MAX,(m.st.sangue>0?m.sg||0:0)+n); poeMal(m,'sangue',6); }
+function marca(m,s) { poeMal(m,'marca',s); }
 function carga(n=1) { const C=CARGAS[S.cls]; if (!C) return; P.carga=Math.min(CARGA_MAX,(P.carga||0)+n); P.cargaT=10; }
-function escudo(v) { const max=D.hpM*.35; if (v<=0||P.dead) return; P.esc=Math.min(max,(P.esc||0)+v); P.escT=12; }
+function escudo(v) { const max=D.hpM*D.escMax; if (v<=0||P.dead) return; v*=D.esc; P.esc=Math.min(max,(P.esc||0)+v); P.escT=12; }
 const noSolo = () => zones.some(z=>z.s.id==='santuario'&&Math.hypot(P.x-z.x,(P.y-z.y)*1.4)<z.r);
 
 // Antes do golpe: quanto mais forte ele sai, e quanto crítico a mais
 function forcaDe(m,o,el) {
-  let k=1, c=0; if (o.re) return {k,c}; const s=o.s||{}, v=s.runa||{}, st=m.st, L=tem;
+  let k=1, c=0; if (o.re) return {k:k*(1+(D.b['e_'+el]||0)/100),c}; const s=o.s||{}, v=s.runa||{}, st=m.st, L=tem;
   if (st.marca>0) k*=1.12*(1+.03*L('mira')); if (st.marca>0||st.sangue>0) k*=1+.05*L('treinado'); if (v.vs&&st[v.vs[0]]>0) k*=v.vs[1];
   if (st.stun>0||st.slow>0) k*=1+.06*L('quebra'); if (dist(m,P)>140) k*=1+.04*L('mira');
   if (st.poison>0||st.stun>0||st.slow>0||st.sangue>0) c+=5*L('oportuno');
@@ -170,31 +172,32 @@ function forcaDe(m,o,el) {
   if (s.gasta==='sangue'&&st.sangue>0) { k*=1+s.porG*(m.sg||0); text(m.x,m.y-mobHeight(m)-14,'Dilacerado!','#ff8a94',true); }
   if (s.gasta==='males') { const n=males(m); if (n.length) { k*=1+s.porG*(n.length+(st.sangue>0?(m.sg||1)*.25:0)); } }
   if (s.gasta==='marca'&&st.marca>0) { k*=1+s.porG; c+=100; const [x,y]=[m.x,m.y-18]; fx('falcon',{x0:x-P.face*90,y0:y-260,x,y,d:.25}); }
-  return {k,c};
+  const q=tesouroForca(m,o,el); return {k:k*q.k*oficioForca(m,o,el),c:c+q.c};
 }
 // O golpe final leva embora o que gastou, depois que as passivas já leram o alvo
 function gastou(m,s) { if (s.gasta==='sangue'||s.gasta==='males') { delete m.st.sangue; m.sg=0; } if (s.gasta==='marca'||s.gasta==='males') delete m.st.marca; if (s.gasta==='males') for (const q of ['burn','slow','poison']) delete m.st[q]; }
 // O golpe final já tem o que gastar?
-function pronto(id) { const g=SK[id].gasta, m=P.target; return g==='carga'?(P.carga||0)>=3:g==='escudo'?(P.esc||0)>=D.hpM*.1:g==='zonas'?zones.length>0:!m||m.hp<=0?false:g==='sangue'?m.st.sangue>0&&m.sg>=3:g==='marca'?m.st.marca>0:g==='males'?males(m).length>=2:true; }
+function pronto(id) { const g=SK[id].gasta, m=P.target, of=oficioPronto(id); if (of!=null) return of; return g==='carga'?(P.carga||0)>=3:g==='escudo'?(P.esc||0)>=D.hpM*.1:g==='zonas'?zones.length>0:!m||m.hp<=0?false:g==='sangue'?m.st.sangue>0&&m.sg>=3:g==='marca'?m.st.marca>0:g==='males'?males(m).length>=2:true; }
+const intReacao = () => 1.2*(tenho('algodaodoce')?.5:1)*(tenho('faisca2')?.5:1);
 // Reações: um elemento encontra um mal e os dois viram outra coisa
 const REACOES = [
   ['Vapor','Fogo em quem está lento','Explode em área e tira a lentidão'], ['Combustão','Fogo em quem está envenenado','Queima todo o veneno de uma vez'],
   ['Choque','Vento em quem está lento','Atordoa e tira a lentidão'], ['Fogaréu','Vento em quem está queimando','Espalha a queimadura em volta'], ['Estilhaço','Golpe físico forte em quem está lento','Quebra o gelo com dano extra'] ];
 function reage(m,o,el) {
-  if (o.re||m.reT>time||m.hp<=0) return; const st=m.st, F=(1+.14*tem('reagente'))*(S.aura==='foco'&&tem('foco')?1.3:1); let n=null, col='#fff';
-  const area=(r,k,e)=>[m,...vizinhos(m,r)].forEach(q=>{ q.reT=time+1.2; bate(q,k*F,e,{sx:m.x,sy:m.y,kb:60}); });
+  if (o.re||m.reT>time||m.hp<=0) return; const st=m.st, F=(1+.14*tem('reagente'))*(1+(D.b.reaP||0)/100)*(tenho('algodaodoce')?2:1)*(S.aura==='foco'&&tem('foco')?1.3:1); let n=null, col='#fff';
+  const area=(r,k,e)=>[m,...vizinhos(m,r)].forEach(q=>{ q.reT=time+intReacao(); bate(q,k*F,e,{sx:m.x,sy:m.y,kb:60}); });
   if (el==='fogo'&&st.slow>0) { n='Vapor!'; col='#e6f4ff'; delete st.slow; fx('shock',{x:m.x,y:m.y,r:95,col,d:.35}); puffs(m.x,m.y-14,14,46,'#ffffff',120); area(95,.55,'agua'); }
   else if (el==='fogo'&&st.poison>0) { n='Combustão!'; col='#c8f05a'; const t=st.poison; delete st.poison; boom(m.x,m.y,70,'#a8e04a'); area(100,(.7+t*.18)*(1+.25*tem('volatil')),'fogo'); }
   else if (el==='vento'&&st.slow>0) { n='Choque!'; col='#8ff5ff'; delete st.slow; fx('zap',{x0:m.x+20,y0:m.y-200,x:m.x,y:m.y-10,n:9,amp:14,col,d:.22}); atordoa(m,.9); bate(m,.8*F,'vento'); }
   else if (el==='vento'&&st.burn>0) { n='Fogaréu!'; col='#ffb04a'; fx('ring',{x:m.x,y:m.y,r:125,w:14,col,d:.4}); vizinhos(m,125).forEach(q=>{ q.st.burn=Math.max(q.st.burn||0,st.burn); }); area(125,.45,'fogo'); }
   else if (!o.mag&&o.heavy&&st.slow>0&&el!=='agua') { n='Estilhaço!'; col='#bfe8ff'; delete st.slow; burst(m.x,m.y-20,'#e6f8ff',14,210,60); bate(m,1.1*F,'agua'); }
-  if (!n) return; m.reT=time+1.2; P.reacoes=(P.reacoes||0)+1; text(m.x,m.y-mobHeight(m)-10,n,col,true); SFX.el(el); if (tem('reagente')) P.sp=Math.min(D.spM,P.sp+2+tem('reagente'));
+  if (!n) return; if (tenho('guardachuva')) { heal(D.hpM*.03,true); P.sp=Math.min(D.spM,P.sp+D.spM*.03); } m.reT=time+intReacao(); P.reacoes=(P.reacoes||0)+1; text(m.x,m.y-mobHeight(m)-10,n,col,true); SFX.el(el); if (tem('reagente')) P.sp=Math.min(D.spM,P.sp+2+tem('reagente'));
   if (tem('condutor')) { const q=vizinhos(m,230)[0]||m; if (q.hp>0) { fx('zap',{x0:m.x,y0:m.y-24,x:q.x,y:q.y-20,col:'#8ff5ff',d:.25}); bate(q,.25*tem('condutor'),'vento'); } }
 }
 function atordoa(m,s) { if (m.T.boss) { if (m.stunCd>0) return; m.stunCd=7; s*=.35; } m.st.stun=Math.max(m.st.stun||0,s); m.wind=0; aoAtordoar(m); }
-function aoAtordoar() { if (tem('egide')&&espera('egide',.25)) escudo(D.hpM*.025*tem('egide')); }
+function aoAtordoar() { if (tem('ajuste')&&espera('ajuste',.8)) { P.ordemT=time+3; P.ordemK=.12*tem('ajuste'); ordem(); } if (tem('egide')&&espera('egide',.25)) escudo(D.hpM*.025*tem('egide')); }
 // Depois do golpe
-function aoAcertar(m,o,el,crit) {
+function aoAcertar(m,o,el,crit,d) {
   if (o.re) return; const s=o.s||{}, v=s.runa||{}, st=m.st, fis=!o.mag;
   reage(m,o,el); if (m.hp<=0&&!mobs.includes(m)) return;
   if (v.marca) marca(m,v.marca); if (v.sangue&&(!o.lite||Math.random()<.45)) sangra(m,v.sangue);
@@ -207,35 +210,39 @@ function aoAcertar(m,o,el,crit) {
     if (el==='sagrado'&&tem('resson')&&espera('resson',.45)) { fx('ring',{x:m.x,y:m.y,r:120,w:12,col:'#ffcf4a',d:.4}); vizinhos(m,125).forEach(q=>bate(q,.3*tem('resson'),'sagrado')); } }
   if (o.basico) { P.sp=Math.min(D.spM,P.sp+(1+D.spM*.018)*(isMelee()?1:.5)*(o.heavy?2:1)); if (P.posHab) { P.posHab=false; if (S.cls==='trovador') carga(); }
     if (o.heavy) { if (tem('ritmado')) adianta(.2*tem('ritmado')); if (tem('marcador')) marca(m,3+tem('marcador')); if (S.cls==='sineiro') carga(); if (tem('mestre')&&Math.random()<.06*tem('mestre')) atordoa(m,1); } }
-  const sede=st.sangue>0?1.2*tem('sede'):0; return sede;
+  tesouroAcertar(m,o,el,crit,d); return (st.sangue>0?1.2*tem('sede'):0)+oficioAcertar(m,o,el,crit,d);
 }
 function aoMatar(m) {
+  oficioMatar(m); tesouroMatar(m);
   if (m.st.marca>0&&tem('presa')) { const q=nearest(260,false,m); if (q) { marca(q,7); fx('aim',{m:q,col:'#ff9ae0',d:.6}); } adianta(.4*tem('presa')); }
   if (tem('execucao')) P.cds.sombrio=0;
   if (m.st.poison>0&&tem('contagio')) { vizinhos(m,130).forEach(q=>{ q.st.poison=Math.max(q.st.poison||0,5); }); fx('ring',{x:m.x,y:m.y,r:120,w:10,col:'#a8d84a',d:.4}); heal(D.hpM*.008*tem('contagio'),true); }
 }
 // Ao usar uma habilidade: gasta o que ela gasta e devolve a força extra. n: quantas foram gastas, para o visual
 function aoUsar(id,s) {
-  let k=1; P.embalo=tem('embalo')>0; P.posHab=true;
+  let k=1; P.embalo=tem('embalo')>0; P.posHab=true; P.cargaUsada=s.gasta==='carga'?P.carga||0:0; k*=oficioUsar(id,s)*tesouroUsar(id,s);
   if (P.retirada>time&&tem('retirada')&&s.t!=='heal') { k*=1+.12*tem('retirada'); P.retirada=0; }
   if (s.gasta==='carga') { const n=P.carga||0; k*=1+s.porG*n; P.carga=0; if (n) text(P.x,P.y-92,`${n} ${n>1?CARGAS[S.cls][1]:CARGAS[S.cls][0]}!`,CARGAS[S.cls][2],true); }
   else if (S.cls==='astronomo'&&P.ultima!==id) carga();
   if (S.cls==='sineiro'&&id==='combo') carga(); if (s.runa&&s.runa.carga) carga(s.runa.carga); if (s.runa&&s.runa.esc) escudo(D.hpM*s.runa.esc/100);
-  if (s.gasta==='escudo') { const p=(P.esc||0)/D.hpM*100; k*=1+s.porG*p; P.esc=0; if (p>=1) text(P.x,P.y-92,'Escudo vira luz!','#ffe9a8',true); }
+  if (s.gasta==='escudo') { const p=(P.esc||0)/D.hpM*100; k*=1+s.porG*p; P.esc=0; P.quebra=0; if (p>=1) text(P.x,P.y-92,'Escudo vira luz!','#ffe9a8',true); }
   if (s.gasta==='zonas') { const z=zones.slice(); k*=1+s.porG*Math.min(3,z.length); for (const q of z) { fx('shock',{x:q.x,y:q.y,r:q.r,col:q.col,d:.4}); fx('ring',{x:q.x,y:q.y,r:q.r*1.1,w:16,col:q.col,d:.45}); mobs.filter(a=>a.hp>0&&Math.hypot(a.x-q.x,(a.y-q.y)*1.4)<q.r).forEach(a=>bate(a,q.o.mult*.4,q.s.el,{mag:1})); } }
   P.ultima=id; return k;
 }
 // Ecos: a mesma habilidade de novo, mais fraca e de graça
 function ecos(id,s,m) {
+  // Turno do Relojoeiro: conta toda habilidade; a que chama ou arma espera, e a próxima de dano se repete
+  if (tenho('reloj3')) P.turno=(P.turno||0)+1; if (s.t==='ally'||s.t==='trap') return;
   const rep=(k,d)=>later(d,()=>{ if (P.dead) return; const q=m&&m.hp<=0?nearest(200):m; if (m&&!q) return; fire(id,q,k); });
   if (s.runa&&s.runa.h2) rep(s.runa.h2,.4);
   if (id==='coluna'&&tem('coro')&&noSolo()) rep(.08*tem('coro'),.55);
   if (tem('refrao')) { P.verso=(P.verso||0)+1; if (P.verso>=4) { P.verso=0; text(P.x,P.y-92,'Refrão!','#ff8fc0',true); rep(.14*tem('refrao'),.45); } }
+  if (tenho('reloj3')&&P.turno>=5) { P.turno=0; text(P.x,P.y-104,'Tique-taque!','#ffd08a',true); rep(.5,.4); }
   if (P.sombraT>time&&tem('duplo')&&id!=='sombrio') { P.sombraT=0; ghost(P,.5,'#7a4fb0'); rep(.12*tem('duplo'),.3); } if (id==='sombrio') P.sombraT=time+6;
 }
 function curou(v,sobra,hab) { if (sobra>0&&tem('luzviva')) { const max=D.hpM*.05*tem('luzviva'); if ((P.esc||0)<max) escudo(Math.min(sobra,max-(P.esc||0))); }
   if (hab&&tem('castigo')) { const r=135; fx('ring',{x:P.x,y:P.y,r,w:14,col:'#ffe27a',d:.4}); mobs.filter(q=>q.hp>0&&dist(q,P)<r).forEach(q=>bate(q,.4*tem('castigo'),'sagrado',{mag:1})); } }
-function apanhou(src) { if (tem('retrib')&&src.hp>0&&espera('retrib',.8)&&Math.random()<.12*tem('retrib')) { fx('pillar',{x:src.x,y:src.y,r:26,col:'#ffe27a',d:.4}); bate(src,1.2,'sagrado',{kb:90}); marca(src,5); } }
-function passaTempo(dt) { if (P.cargaT>0&&(P.cargaT-=dt)<=0) P.carga=0; if (P.escT>0&&(P.escT-=dt)<=0) P.esc=0; }
+function apanhou(src,d) { oficioApanhar(src,d); tesouroApanhar(src,d); if (tem('retrib')&&src.hp>0&&espera('retrib',.8)&&Math.random()<.12*tem('retrib')) { fx('pillar',{x:src.x,y:src.y,r:26,col:'#ffe27a',d:.4}); bate(src,1.2,'sagrado',{kb:90}); marca(src,5); } }
+function passaTempo(dt) { oficioTempo(dt); tesouroTempo(dt); if (P.cargaT>0&&(P.cargaT-=dt)<=0) P.carga=0; if (P.escT>0&&(P.escT-=dt)<=0) { P.esc=0; P.quebra=0; } }
 // Três ativas que dividiam a mesma flecha genérica com outras da barra
 for (const [i,k] of [['dfogo','furia'],['gelo','floco'],['mergulho','asa']]) SK[i].ic=k;
