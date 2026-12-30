@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Reinos de Avelã</title>
+<meta name="claude:search" content="RPG de ação em tempo real para jogar no navegador, em português. O jogador cria um herói, distribui atributos, evolui por 16 classes, coleciona cartas de monstros, refina equipamentos e enfrenta chefes em cinco mapas. Visual fofo de fantasia medieval desenhado em canvas, no espírito dos MMORPGs dos anos 2000. Action RPG, dungeon crawler, class builds, card collecting.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#4a2f2a;--mut:#80655c;--pane:#fffdf9;--blue:#27749c;--sky:#d9eef6;--gold:#ffcf4a;--red:#c93f36;--line:#e4d3c5}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}body{color-scheme:light;background:#bfe3ee;color:var(--ink);font:700 16px/1.4 Nunito,"Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:2px solid var(--ink);border-radius:10px;background:#fff;min-height:44px;padding:6px 14px;touch-action:manipulation}
+button.go{background:var(--gold)}button.blue{background:var(--blue);color:#fff}button:disabled{opacity:.45;cursor:default}button:active:not(:disabled){transform:translateY(1px)}
+:focus-visible{outline:3px solid #ff8b3d;outline-offset:2px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:relative;height:100%;overflow:hidden}#game,#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud>*{position:absolute}
+#me{left:8px;top:8px;width:min(216px,54vw);display:grid;grid-template-columns:50px 1fr;gap:0 8px;padding:6px 8px 6px 6px;background:rgba(255,253,249,.94);border:2px solid var(--ink);border-radius:12px;text-align:left;font-size:13px;line-height:1.2;min-height:0}
+#me img{width:50px;height:50px;grid-row:1/3;border-radius:8px;background:var(--sky);object-fit:cover}
+#me b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#me .pt{position:absolute;left:44px;top:-6px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;border:2px solid #fff;font-size:13px;line-height:15px;text-align:center}
+.b{display:block;position:relative;height:14px;border-radius:5px;background:#5b4038;overflow:hidden;margin-top:2px}.b i{position:absolute;inset:0;transform-origin:0 50%;background:#e2574c}.b.sp i{background:#3a8fd6}.b u{position:absolute;inset:0;text-decoration:none;color:#fff;font-size:11px;line-height:14px;text-align:center;text-shadow:0 1px 1px #0008}
+#xp{grid-column:1/3;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}#xp .b{height:5px;margin:0}#xp .b i{background:#f0b93c}#xp .b+.b i{background:#5cc0a0}
+#mini{right:8px;top:8px;width:92px;border:2px solid var(--ink);border-radius:12px;background:rgba(255,253,249,.94);overflow:hidden;padding:0;font-size:12px;line-height:1.15;min-height:0}#mini canvas{display:block;width:100%;height:auto}#mini span{display:block;padding:3px 4px}
+#quest{left:8px;top:96px;max-width:min(216px,54vw);min-height:0;padding:5px 10px;font-size:13px;line-height:1.25;text-align:left;background:rgba(255,253,249,.9)}#quest.ok{background:var(--gold);animation:pop .8s infinite alternate}@keyframes pop{to{transform:scale(1.03)}}
+#boss{left:8px;right:80px;top:148px;margin:auto;max-width:420px;text-align:center;font:800 16px "Baloo 2",sans-serif;color:#fff;text-shadow:0 0 4px var(--ink),0 1px 3px var(--ink);pointer-events:none}#boss .b{height:12px;border:2px solid var(--ink)}
+#side{right:8px;top:150px;display:grid;gap:6px}#side button{width:60px;min-height:44px;padding:2px;font-size:13px;background:rgba(255,253,249,.92)}#side .on{background:var(--gold)}
+#dock{left:50%;bottom:0;transform:translateX(-50%);width:min(520px,100%);padding:0 6px 6px}
+#bar{display:grid;grid-template-columns:repeat(5,1fr) .22fr repeat(2,.9fr);gap:5px;margin:0 auto 6px;max-width:440px}
+.slot{position:relative;aspect-ratio:1;padding:0;min-height:0;overflow:hidden;background:rgba(255,253,249,.7);border-radius:12px}.slot img{width:100%;height:100%;display:block}.slot s{position:absolute;inset:0;background:rgba(40,22,30,.68);transform-origin:50% 100%;transform:scaleY(0)}.slot em{position:absolute;right:2px;bottom:1px;font:900 13px Nunito,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}.slot.low img{filter:grayscale(1) brightness(.7)}
+#menu{display:grid;grid-template-columns:repeat(5,1fr);border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--pane)}#menu button{border:0;border-radius:0;border-right:2px solid var(--line);padding:4px 0;font-size:14px;position:relative;background:none}#menu button:last-child{border:0}#menu .dot::after{content:"";position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+#toasts{left:50%;bottom:142px;transform:translateX(-50%);width:min(340px,86vw);display:grid;gap:4px;justify-items:center;pointer-events:none}#toasts div{background:rgba(74,47,42,.92);color:#fff;border-radius:9px;padding:4px 12px;font-size:14px;text-align:center}#toasts .gold{background:var(--gold);color:var(--ink)}#toasts .blue{background:var(--blue)}
+#win{position:absolute;inset:0;background:rgba(50,30,40,.42);display:grid;place-items:end center}#win>div{width:min(620px,100%);max-height:88%;display:flex;flex-direction:column;background:var(--pane);border:3px solid var(--ink);border-bottom:0;border-radius:18px 18px 0 0;overflow:hidden}
+@media(min-width:660px) and (min-height:560px){#win{place-items:center}#win>div{border-bottom:3px solid var(--ink);border-radius:18px}}
+#win header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--blue);color:#fff;padding:6px 8px 6px 16px}#win header h2{font-size:22px}#win header button{color:var(--ink);min-width:44px}#body{overflow-y:auto;padding:14px 16px 22px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#body h3{font-size:18px;margin:18px 0 8px}#body h3:first-child{margin-top:0}#body p{margin:0 0 10px}.mut{color:var(--mut);font-size:14px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.row>div{flex:1}.row img{width:46px;height:46px;border-radius:9px;flex:none}.row img.plc{width:64px;height:64px;border:2px solid var(--ink);border-radius:12px}.row small,.small{display:block;font-size:13.5px;color:var(--mut);line-height:1.3}.row button{flex:none}
+.st{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.st>div>b{font-size:18px}.st .pl{color:#25805a;font-size:16px}.st small{display:block;font-size:13.5px;color:var(--mut);line-height:1.3}.sb{display:flex;gap:6px}.sb button{min-width:58px;padding:3px 9px;line-height:1.15}.sb button small{font-size:12px;color:inherit;opacity:.75}.trk{grid-column:1/3;display:flex;gap:3px;align-items:center}.trk i{flex:1;height:9px;border-radius:3px;background:var(--line)}.trk .f{background:#f0a43a}.trk em{font:900 14px Nunito,sans-serif;margin-left:5px;min-width:24px;text-align:right}.st .nx,.st .nw{grid-column:1/3}.st .nx{color:var(--ink)}.st .nw{color:#25805a}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:14.5px}.stats span{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:2px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px}.cell{position:relative;aspect-ratio:1;padding:3px;min-height:0;background:var(--sky)}.cell img{width:100%;height:100%;display:block;object-fit:contain}.cell em{position:absolute;right:4px;bottom:1px;font:900 13px Nunito,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff}.cell.sel{outline:3px solid #ff8b3d}.cell.bad{opacity:.5}.cell.worn{background:var(--gold)}
+.eqs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;text-align:center;font-size:13px}@media(max-width:480px){.eqs{grid-template-columns:repeat(3,1fr)}}.eqs .cell{width:100%;max-width:74px;margin:auto;display:block}
+.box{background:var(--sky);border-radius:12px;padding:12px;margin:12px 0}.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px}.cards>div{text-align:center;font-size:13.5px;line-height:1.3;border:1px solid var(--line);border-radius:12px;padding:8px}.cards img{width:86px;height:86px}.cards .no img{filter:brightness(0) opacity(.25)}
+.pips{display:inline-flex;gap:3px}.pips i{width:12px;height:7px;border-radius:2px;background:var(--line)}.pips .f{background:#f0a43a}
+.tree{display:grid;gap:10px}.branch{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center;background:var(--sky);border-radius:12px;padding:8px}.branch>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cl{text-align:center;font-size:13.5px;line-height:1.2;padding:4px;width:100%;min-height:0;background:#fff}.cl img{width:58px;height:58px;display:block;margin:auto}.cl.now{background:var(--gold)}.cl.pick{border-color:var(--red);border-width:3px}
+</style>
+<div id="stage"><canvas id="game"></canvas>
+<div id="hud" hidden>
+<button id="me" data-win="heroi" aria-label="Abrir ficha do herói"><img id="face" alt=""><div><b id="who"></b><span id="lvl"></span></div><div><span class="b"><i id="hpb"></i><u id="hpt"></u></span><span class="b sp"><i id="spb"></i><u id="spt"></u></span></div><div id="xp"><span class="b"><i id="xpb"></i></span><span class="b"><i id="jxb"></i></span></div><span class="pt" id="ptdot" hidden>+</span></button>
+<button id="quest"></button>
+<button id="mini" data-win="mapa" aria-label="Abrir mapa"><canvas id="mm" width="176" height="176"></canvas><span id="mapn"></span></button>
+<div id="side"><button id="auto" aria-pressed="false">Auto</button><button id="sit">Sentar</button></div>
+<div id="boss" hidden><span id="bossn"></span><span class="b"><i id="bossb"></i></span></div>
+<div id="toasts" role="status"></div>
+<div id="dock"><div id="bar"></div><div id="menu"><button data-win="heroi" id="m1">Herói</button><button data-win="skills" id="m2">Skills</button><button data-win="bolsa">Bolsa</button><button data-win="cartas">Cartas</button><button data-win="ajustes">Menu</button></div></div>
+</div>
+<style>
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(22px,5vh) 16px 18px;overflow-y:auto}#title canvas{z-index:0}#title>*:not(canvas){position:relative;z-index:1}
+#title h1{font-size:clamp(46px,12vw,84px);font-weight:800;color:#fff;text-align:center;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;line-height:.86;padding:6px}
+#title h1+p{margin:6px 0 0;text-align:center;color:#fff;font-weight:800;text-shadow:0 1px 3px #22384a,0 0 8px #22384a,0 0 14px #22384a}
+#start{width:min(520px,100%);background:var(--pane);border:3px solid var(--ink);border-radius:18px;padding:14px;margin-top:clamp(190px,30vh,320px)}
+#title.mk{padding-top:max(10px,2vh)}#title.mk h1{font-size:clamp(30px,8vw,64px);-webkit-text-stroke-width:7px}#title.mk h1 br{display:none}#title.mk h1+p{display:none}#title.mk #start{margin-top:clamp(12px,5vh,150px)}
+#title.mk #make .btns{position:sticky;bottom:-18px;z-index:2;margin:0 -14px -14px;padding:10px 14px 14px;background:var(--pane);border-top:1px solid var(--line);border-radius:0 0 15px 15px}
+#slots{display:grid;gap:8px}#slots .row{border:2px solid var(--ink);border-radius:12px;padding:6px 10px;background:#fff}#slots .row img{background:var(--sky)}
+#make{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 14px;align-items:start}#make img{width:112px;height:auto;background:var(--sky);border-radius:12px;grid-row:1/3}#make>div:nth-of-type(n+3){grid-column:1/3}#make.inwin>div:nth-of-type(n+2){grid-column:1/3}.row .full{width:104px;height:auto;background:var(--sky);border-radius:12px}#make label{font-size:14px}#name{width:100%;border:2px solid var(--ink);border-radius:10px;padding:8px 10px;font-size:16px;background:#fff;user-select:text;-webkit-user-select:text}
+.sw{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.sw button{min-height:36px;min-width:36px;padding:0 8px;font-size:13.5px}.sw .on{outline:3px solid #ff8b3d;outline-offset:1px}#make .btns{grid-column:1/3}
+</style>
+<div id="title"><canvas id="scene"></canvas><div><h1>Reinos <br>de Avelã</h1><p>16 classes, 20 cartas e um dragão de algodão</p></div><div id="start"></div></div>
+<div id="win" hidden><div role="dialog" aria-modal="true" aria-labelledby="wt"><header><h2 id="wt"></h2><button id="close">Fechar</button></header><div id="body"></div></div></div>
+</div>
+<script src="data.js"></script><script src="art.js"></script><script src="sprites.js"></script><script src="weapons.js"></script><script src="hero.js"></script><script src="mobs.js"></script><script src="fx.js"></script><script src="world.js"></script><script src="decor.js"></script><script src="engine.js"></script><script src="render.js"></script><script src="ui.js"></script>
+</body></html>
