@@ -92,6 +92,9 @@ const MART = {
 };
 
 // ===== Quadros prontos dos monstros =====
+// Só o visual antigo usa isto: em pixel art cada um tem o próprio modelo (pixel/bichos2.js)
+const EMPRESTA = { abelha:['baiacu',10], lagarta:['trevinho',40], pera:['nabo',50], melina:['micelia',150], sapo:['cogumim',90], pernilongo:['lanterna',120], carnivora:['nabo',-40], jacare:['casco',100], cacto:['pinha',90], tatu:['pinha',0], escorpiao:['engrenato',-20], farao:['cuco',10], toupeira:['engrenato',220], morcego:['lencol',60], caracol:['sorvete',-60], minhocao:['casco',-20], pimenta:['nabo',-60], pipoca:['sorvete',40], salamandra:['raposa',170], caldeirao:['cuco',-30] };
+for (const [n,[de,g]] of Object.entries(EMPRESTA)) MART[n]=(c,a,s)=>{ c.save(); c.filter=`hue-rotate(${g}deg) saturate(1.2)`; MART[de](c,a,s); c.restore(); };
 const MOBBOX = m => m.id==='algodao'?[206,172,104,152]:m.boss?[170,150,85,132]:[92,96,46,84];
 const MOB_FR = { i:[8,.16], w:[8,.075], a:[3,0], s:[1,0], h:[1,0] };
 function mobPose(st,i) { return st==='a'?[Math.PI*.5,{wind:[.35,.7,1][i]}]:st==='s'?[Math.PI*.3,{hit:1}]:st==='h'?[1,{hurt:1}]:[i/8*TAU,{walk:st==='w'}]; }

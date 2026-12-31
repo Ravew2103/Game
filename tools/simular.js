@@ -1,7 +1,7 @@
 // Mede o dano por segundo de cada classe final no nível 50, com um alvo e com um bando.
 // Uso: node tools/simular.js [pasta do jogo]. Serve para comparar o equilíbrio antes e depois de uma mudança.
 const path = require('node:path');
-const { comHeroi } = require(path.join(path.resolve(process.argv[2] || path.join(__dirname, '..')), 'tools/carregar.js'));
+const { comHeroi } = require(path.join(path.resolve(require.main === module && process.argv[2] || path.join(__dirname, '..')), 'tools/carregar.js'));
 const PREP = `
 function montar(cls, op={}) {
   S.cls=cls; S.lv=50; S.job=30; S.spts=62; S.skills={}; S.inv=[]; S.eq={}; const C=CLASSES[cls], L=lineage(cls), novo=typeof MECANICA!=='undefined';

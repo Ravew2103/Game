@@ -37,7 +37,7 @@ function drawAvisos(c) {
     const forma=q=>{ c.beginPath();
       if (w.k==='linha') { c.translate(w.x,w.y); c.rotate(w.a); c.roundRect(-w.w/2,-w.w/2,(w.L+w.w/2)*q,w.w,w.w*.3); }
       else { c.translate(w.x,w.y); c.scale(1,1/SQ); if (w.k==='cone') { c.moveTo(0,0); c.arc(0,0,w.r*q,w.a-w.h,w.a+w.h); c.closePath(); } else if (w.k==='anel') { c.arc(0,0,lerp(w.r0,w.r,q),0,TAU); c.moveTo(w.r0,0); c.arc(0,0,w.r0,0,TAU,true); } else c.arc(0,0,w.r*q,0,TAU); } };
-    c.save(); forma(1); c.globalAlpha=.26; c.fillStyle='#e8402f'; c.fill(); c.globalAlpha=1; c.lineWidth=5.5; c.strokeStyle='rgba(70,12,20,.6)'; c.stroke(); c.lineWidth=2.8; c.strokeStyle=k>.75&&Math.sin(time*40)>0?'#ffffff':'#ff5a45'; c.stroke(); c.restore();
+    c.save(); forma(1); c.globalAlpha=map.id==='caldeira'?.5:.26; c.fillStyle='#e8402f'; c.fill(); c.globalAlpha=1; c.lineWidth=5.5; c.strokeStyle=map.id==='caldeira'?'#fff0d8':'rgba(70,12,20,.6)'; c.stroke(); c.lineWidth=2.8; c.strokeStyle=k>.75&&Math.sin(time*40)>0?'#ffffff':'#ff5a45'; c.stroke(); c.restore();
     c.save(); forma(Math.max(.02,k)); c.globalAlpha=.42; c.fillStyle='#e8402f'; c.fill(); c.restore(); }
 }
 
@@ -61,7 +61,25 @@ const TRUQUE = {
   pinguim:{r:230,cd:5,f:m=>investida(m,280,34,.7,1.4)},
   raposa:{r:200,cd:4,f:m=>{ const a=angP(m); investida(m,210,30,.5,1.3,{a}); }},
   sorvete:{r:110,cd:6,f:m=>{ prepara(m,1); aviso('circ',m,{r:98,d:1,dmg:m.T.atk*1.8}); }},
+  // áreas paralelas
+  abelha:{r:170,cd:5,f:m=>investida(m,180,26,.6,1.2)},
+  lagarta:{r:190,cd:6,f:m=>{ prepara(m,.9); aviso('circ',m,{x:P.x,y:P.y,r:48,d:.9,dmg:m.T.atk*.8,fim:w=>poca(m,w.x,w.y,48,'#a8d84a',.25,4)}); }},
+  pera:{r:105,cd:5,f:m=>{ prepara(m,.95); aviso('circ',m,{r:88,d:.95,dmg:m.T.atk*1.6}); }},
+  sapo:{r:220,cd:5.5,f:m=>salta(m,60,1.4,.9)},
+  pernilongo:{r:190,cd:4.5,f:m=>{ prepara(m,.5); later(.5,()=>{ if (m.hp>0&&!(m.st.stun>0)&&!P.dead) leque(m,4,1,210); }); }},
+  carnivora:{r:125,cd:4.5,f:m=>{ prepara(m,.8); aviso('cone',m,{a:angC(m),h:.55,r:140,d:.8,dmg:m.T.atk*1.6}); }},
+  cacto:{r:170,cd:6,f:m=>{ prepara(m,.7); later(.7,()=>{ if (m.hp<=0||m.st.stun>0||P.dead) return; for (let i=0;i<8;i++) tiro(m,i*TAU/8+.2,190); }); }},
+  tatu:{r:250,cd:5.5,f:m=>investida(m,310,40,.8,1.5)},
+  escorpiao:{r:150,cd:4.5,f:m=>{ const a=angP(m), L=150; prepara(m,.6); aviso('linha',m,{a,L,w:30,d:.6,dmg:m.T.atk*1.5,fim:w=>poca(m,w.x+Math.cos(a)*L*.9,w.y+Math.sin(a)*L*.9,38,'#c8d84a',.28,3.5)}); }},
+  toupeira:{r:230,cd:6,f:m=>{ puffs(m.x,m.y,12,24,dustCol(),90); m.some=.8; later(.85,()=>{ if (m.hp>0&&!P.dead) aviso('circ',m,{r:66,d:.6,dmg:m.T.atk*1.5}); }); }},
+  morcego:{r:180,cd:4.5,f:m=>{ prepara(m,.65); aviso('cone',m,{a:angC(m),h:.42,r:190,d:.65,dmg:m.T.atk*1.3}); }},
+  caracol:{r:280,cd:6,f:m=>{ prepara(m,1.1); const a=angP(m); for (const e of [-.22,.22]) aviso('linha',m,{a:a+e,L:320,w:26,d:1.1,dmg:m.T.atk*1.5}); }},
+  pimenta:{r:220,cd:4,f:m=>{ const a=angP(m); investida(m,240,32,.5,1.3,{a,fim:w=>later(.24,()=>poca(m,m.x,m.y,36,'#ff8a3a',.3,3))}); }},
+  pipoca:{r:220,cd:5.5,f:m=>{ prepara(m,.9); for (let i=0;i<3;i++) aviso('circ',m,{x:P.x+(i?rnd(-95,95):0),y:P.y+(i?rnd(-65,65):0),r:46,t:-i*.18,d:.9,dmg:m.T.atk*1.3}); }},
+  salamandra:{r:170,cd:5.5,f:m=>{ prepara(m,.9); const a=angC(m); aviso('cone',m,{a,h:.5,r:185,d:.9,dmg:m.T.atk*1.6,fim:w=>{ for (let i=0;i<18;i++) { const q=a+rnd(-.5,.5), v=rnd(160,340); part({x:w.x,y:w.y-18,vx:Math.cos(q)*v,vy:Math.sin(q)*v/SQ,col:pick(['#ffb03a','#ff6a3a','#ffe27a']),d:rnd(.3,.6),r:rnd(4,8),k:'flame'}); } poca(m,w.x+Math.cos(a)*110,w.y+Math.sin(a)*110/SQ,40,'#ff8a3a',.3,3.5); }}); }},
 };
+// Pulo com o lugar da queda marcado no chão
+function salta(m,r,k,d,x=P.x,y=P.y) { prepara(m,d); aviso('circ',m,{x,y,r,d,dmg:m.T.atk*k}); later(d-.24,()=>{ if (m.hp<=0||(m.T.boss?m.broken>0:m.st.stun>0)) return; m.dash={x0:m.x,y0:m.y,x1:x,y1:y,t:0,d:.24}; }); }
 // Ao cair: o baiacu estoura (e machuca os outros monstros também), o cogumim deixa esporos
 function aoCair(m) {
   if (m.T.id==='baiacu'||m.T.explode) aviso('circ',m,{morto:true,r:74,d:.85,dmg:m.T.atk*1.5,fim:w=>{ for (const q of [...mobs]) if (q!==m&&q.hp>0&&!q.T.boss&&dentro(w,q)) hurtMob(q,{mult:2,sure:true,heavy:true,sx:w.x,sy:w.y}); }});
@@ -75,6 +93,21 @@ const CHEFE = {
   micelia:(m,f2)=>{ // anel de esporos em volta dela, ou poças sob o herói
     if ((m.n&1)===0) { prepara(m,1.15); aviso('anel',m,{r0:78,r:f2?250:210,d:1.15,col:'#d9a5ff'}); }
     else for (let i=0;i<(f2?4:2);i++) aviso('circ',m,{x:P.x+(i?rnd(-120,120):0),y:P.y+(i?rnd(-80,80):0),r:52,t:-i*.2,d:1,fim:w=>poca(m,w.x,w.y,52,'#c08ae0',.3,5)}); },
+  melina:(m,f2)=>{ // cartas em fila dupla, ou mel que gruda no chão
+    if ((m.n&1)===0) { const a=angP(m), L=Math.max(300,dist(m,P)+90), nx=-Math.sin(a), ny=Math.cos(a); prepara(m,1); for (const e of f2?[-2,0,2]:[-1,1]) aviso('linha',m,{x:m.x+nx*e*36,y:m.y+ny*e*36,a,L,w:34,d:1,dmg:m.T.atk*1.5}); if (f2) for (const e of [-1,1]) aviso('linha',m,{x:m.x+nx*e*36,y:m.y+ny*e*36,a,L,w:34,t:-.75,d:1,dmg:m.T.atk*1.5}); }
+    else for (let i=0;i<(f2?5:3);i++) aviso('circ',m,{x:P.x+(i?rnd(-130,130):0),y:P.y+(i?rnd(-85,85):0),r:54,t:-i*.2,d:1,dmg:m.T.atk*1.2,fim:w=>poca(m,w.x,w.y,54,'#f2b53a',.28,6)}); },
+  jacare:(m,f2)=>{ // mordida em cone e rabada em volta, ou barrigada em cima de você
+    if ((m.n&1)===0) { prepara(m,1.05); aviso('cone',m,{a:angC(m),h:.6,r:Math.max(220,Math.min(300,dist(m,P)+70)),d:1.05,dmg:m.T.atk*2}); if (f2) aviso('anel',m,{r0:86,r:235,t:-1.1,d:.95,col:'#8fd0b0'}); }
+    else { salta(m,92,1.9,1.05); if (f2) for (const i of [1,2]) later(i*1.35,()=>{ if (m.hp>0&&!P.dead&&!(m.broken>0)) salta(m,92,1.7,.95); }); } },
+  farao:(m,f2)=>{ // cruz de canela que gira, ou sarcófagos que caem seguindo você
+    if ((m.n&1)===0) { const b=Math.random()*1.5, n=f2?6:4; prepara(m,1.1); for (let i=0;i<n;i++) aviso('linha',m,{a:b+i*TAU/n,L:300,w:44,d:1.1}); if (f2) for (let i=0;i<n;i++) aviso('linha',m,{a:b+(i+.5)*TAU/n,L:300,w:44,t:-1,d:1.1}); }
+    else for (let i=0;i<(f2?6:4);i++) later(i*.45,()=>{ if (m.hp>0&&!P.dead&&!(m.broken>0)) aviso('circ',m,{x:P.x,y:P.y,r:56,d:.9,dmg:m.T.atk*1.6}); }); },
+  minhocao:(m,f2)=>{ // broca em linha reta, ou mergulha e sobe três vezes
+    if ((m.n&1)===0) { const vai=()=>{ if (m.hp>0&&!P.dead&&!(m.broken>0)) investida(m,Math.max(320,dist(m,P)+120),76,.95,2); }; vai(); if (f2) { later(1.45,vai); later(2.9,vai); } }
+    else for (let i=0;i<(f2?5:3);i++) later(i*.7,()=>{ if (m.hp<=0||P.dead||m.broken>0) return; const x=P.x, y=P.y; aviso('circ',m,{x,y,r:78,d:.95,dmg:m.T.atk*1.8,fim:w=>{ spikes(w.x,w.y,60,10,'#c98a5a',44); if (i===(f2?4:2)) { m.x=x; m.y=y; collide(m,8); } }}); }); },
+  caldeirao:(m,f2)=>{ // chuva de sopa fervendo, ou a tampa que varre de fora para dentro
+    if ((m.n&1)===0) for (let i=0;i<(f2?8:5);i++) aviso('circ',m,{x:P.x+(i?rnd(-190,190):0),y:P.y+(i?rnd(-125,125):0),r:56,t:-i*.17,d:1,fim:w=>poca(m,w.x,w.y,50,'#ff8a3a',.32,5)});
+    else { prepara(m,1.1); aviso('anel',m,{r0:120,r:310,d:1.1,col:'#ffb03a',dmg:m.T.atk*1.8}); aviso('circ',m,{r:135,t:f2?-.55:-1.1,d:1.1,dmg:m.T.atk*1.9}); if (f2) aviso('anel',m,{r0:120,r:310,t:-1.8,d:1.1,col:'#ffb03a',dmg:m.T.atk*1.8}); } },
   casco:(m,f2)=>{ // investida que atravessa a arena; na fase 2 volta logo em seguida
     const vai=()=>{ if (m.hp<=0||P.dead||m.broken>0) return; investida(m,Math.max(280,dist(m,P)+90),64,.9,2); }; vai(); if (f2) later(1.5,vai); },
   cuco:(m,f2)=>{ // o ponteiro varre a arena, setor por setor; na fase 2 são dois ponteiros

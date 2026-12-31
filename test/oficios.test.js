@@ -9,7 +9,7 @@ test('todo item tem parte do corpo, atributos conhecidos e nome só dele', () =>
   const { no } = comHeroi();
   assert.deepEqual(no("Object.values(ITEMS).filter(i=>!SLOTS[i.slot]||Object.keys(baseItem(i)).some(k=>k!=='el'&&!BONUS[k])).map(i=>i.id)"), []);
   assert.deepEqual(no("Object.values(ITEMS).map(i=>i.n).filter((n,i,a)=>a.indexOf(n)!==i)"), []);
-  assert.deepEqual(no("Object.keys(MOBS).filter(m=>UNICOS.filter(i=>ITEMS[i].de===m).length!==2)"), []);
+  assert.deepEqual(no("Object.keys(MOBS).filter(m=>UNICOS.filter(i=>ITEMS[i].de===m).length<(MOBS[m].boss?2:1))"), []);
   assert.deepEqual(no("Object.values(CONJ).filter(c=>new Set(c.p.map(i=>ITEMS[i].slot)).size!==3).map(c=>c.id)"), []);
   assert.deepEqual(no("Object.values(AFIXOS).flatMap(a=>Object.keys(a)).filter(k=>!BONUS[k])"), []);
 });
@@ -47,8 +47,8 @@ test('conjunto: duas peças ligam um bônus, três ligam a regra', () => {
 });
 test('único garantido depois de muitas derrotas do mesmo monstro', () => {
   const { no } = comHeroi();
-  const n = no("(()=>{ Math.random=()=>.999; let n=0; while (n<400) { n++; if (sorteiaTesouro(MOBS.nabo,1).some(i=>i.id==='facapao')) break; } return n; })()");
-  assert.equal(n, 350);
+  const n = no("(()=>{ Math.random=()=>.999; let n=0; while (n<1000) { n++; if (sorteiaTesouro(MOBS.nabo,1).some(i=>i.id==='facapao')) break; } return n; })()");
+  assert.equal(n, 900);
 });
 test('todo único, conjunto e dom entra em luta sem erro', () => {
   const { no } = novo('sineiro', 'S.skills={combo:3,badalada:3}; S.stats.vit=30;');

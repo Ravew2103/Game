@@ -93,8 +93,9 @@ const CLASSES = {
 for (const C of Object.values(CLASSES)) if (C.tier===2) for (const id of C.sk) SK[id].max = 10;
 const skEff = l => l<=5 ? l : 5+(l-5)*.6; // do 6 em diante cada nível rende menos
 const JOB_CAP = [10, 25, 30], JOB_CHANGE = [10, 20], MAX_LV = 50;
-const xpNeed = l => Math.floor(20*Math.pow(l,1.9)+12);
-const jobNeed = (tier,j) => Math.floor([18*Math.pow(j,1.5)+6, 26*Math.pow(j,1.8)+40, 95*Math.pow(j,1.6)+600][tier]);
+// Os cinco primeiros níveis passam rápido; dali em diante cada um pede uma caçada de verdade
+const xpNeed = l => Math.floor((20*Math.pow(l,1.9)+12)*(1+Math.max(0,l-4)/4.5+(Math.max(0,l-4)/16)**2));
+const jobNeed = (tier,j) => Math.floor([18*Math.pow(j,1.5)+6, 26*Math.pow(j,1.8)+40, 95*Math.pow(j,1.6)+600][tier]*[1.2,3.6,10][tier]);
 const statCost = v => 1 + Math.floor((v-1)/15);
 const pointsAt = l => 3 + Math.floor(l/5);
 
@@ -162,12 +163,13 @@ const BODY = {
   bule:['louca',1.3,'caco','#ffffff','#3b78b8'], sombrinha:['mole',.7,'gota','#a9c8ff','#f7bcd8'], baiacu:['mole',.7,'caco','#f2b83c','#fff3d0'], casco:['duro',7,'casca','#8a5a36','#e2694b'],
   engrenato:['metal',1,'mola','#d59b3b','#9b8a93'], livro:['papel',.8,'papel','#fbf0d6','#6c3f8f'], lencol:['papel',.7,'papel','#eef0fb','#9fc0ee'], cuco:['duro',7,'mola','#8a5433','#d59b3b'],
   pinguim:['mole',1.1,'pena','#3c4a68','#ffffff'], raposa:['gelo',.9,'caco','#cfe6f7','#7fb6e6'], sorvete:['gelo',1.8,'gota','#f7c6d6','#bfe8dd'], algodao:['mole',7,'pena','#ffffff','#ffd3e4'] };
-for (const [id,m] of Object.entries(MOBS)) {
-  const [mat,wt,gib,...gc]=BODY[id]; Object.assign(m,{mat,wt,gib,gc});
+function preparaMob(id) {
+  const m=MOBS[id], [mat,wt,gib,...gc]=BODY[id]; Object.assign(m,{mat,wt,gib,gc});
   m.id = id; if (m.boss) { m.hm = 18+m.lv*.22; m.am = 1.45; }
   m.rg = m.rg || 42; m.size = m.boss ? 2.1 : 1;
   forca(m, m.lv);
 }
+Object.keys(MOBS).forEach(preparaMob);
 // Com anel, mão esquerda, dons e itens únicos o herói cresce mais: a vida dos monstros acompanha
 function folego(m,lv) { return m.boss ? (lv<20?1:lv<30?1.1:lv<40?1.7:lv<50?1.5:1.4) : lv<20?1:1.1; }
 function forca(m, lv) { // vida, ataque, experiência e defesa para um nível
@@ -180,8 +182,9 @@ const DESPERTO = [
   {n:'Pólvora',d:'monstros comuns estouram ao cair',f:m=>{ if (!m.boss) m.explode=1; }},
   {n:'Casca dura',d:'monstros têm muito mais defesa',f:m=>{ m.def=Math.round(m.def*1.7); }} ];
 const DESP_MAX = 30, regraDesp = n => DESPERTO[(n-1)%DESPERTO.length], DESP = {};
+const nvDesp = n => 49+n; // nível dos monstros no Mundo Desperto
 function monstro(id, n) { if (!n) return MOBS[id]; const k=id+n; if (DESP[k]) return DESP[k];
-  const o=MOBS[id], m=forca({...o,hm:o.boss?28:o.hm}, 49+n*2+(o.boss?2:0)); m.hp=Math.round(m.hp*Math.pow(1.13,n)); m.atk=Math.round(m.atk*Math.pow(1.06,n)); regraDesp(n).f(m); return DESP[k]=m; }
+  const o=MOBS[id], m=forca({...o,hm:o.boss?28:o.hm}, nvDesp(n)+(o.boss?2:0)); m.hp=Math.round(m.hp*1.12*Math.pow(1.1,n)); m.atk=Math.round(m.atk*1.04*Math.pow(1.042,n)); m.xp=Math.round(m.xp*(1+n*.06)); regraDesp(n).f(m); return DESP[k]=m; }
 const COMBOS = [
   { c:['trevinho','nabo','joanete'], n:'Horta Unida', b:{all:3,xpP:8} },
   { c:['cogumim','pinha'], n:'Guardiões do Bosque', b:{p_poison:8,hpP:8} },
@@ -199,33 +202,30 @@ const MAPS = {
   ruinas:{n:'Ruínas do Relógio',lv:'31 a 40',rec:31,g:['#a895a8','#98849b','#bba9b8'],path:'#cdbfae',mobs:['engrenato','engrenato','livro','lencol'],boss:'cuco',dec:['coluna','engrenagem','coluna','pedra','lampiao'],nd:64,prev:'costa',next:'pico',sky:'#c9b6cf'},
   pico:{n:'Pico do Algodão',lv:'41 a 50',rec:40,g:['#e4f0f7','#d1e4f0','#f7fcff'],path:'#c3d9e6',mobs:['pinguim','raposa','raposa','sorvete'],boss:'algodao',dec:['pinheironeve','pinheironeve','cristal','pedraneve'],nd:74,prev:'ruinas',sky:'#d6e9f7'},
 };
-const WORLD = 1800;
+let WORLD = 1800; // lado do mapa atual: muda ao entrar em cada lugar
 
 // ===== Missões (em sequência) =====
 // x: parte do nível atual que a missão dá de experiência; o: posição na lista da primeira versão, para salvamentos antigos
+// Aprendizados: acontecem quando acontecerem, sem travar a história. Cada um dá seu prêmio uma vez
+const APRENDE = { classe1:{n:'Primeira evolução',g:150,eq:'corpo0'}, classe2:{n:'Segunda evolução',g:2000,items:{p3:8,s2:5}}, carta:{n:'Primeira carta encaixada',g:200,items:{p2:6}}, refino:{n:'Primeiro equipamento +3',g:500,items:{p2:10,ore:3}} };
 const QUESTS = [
   {t:'Derrote 5 Trevinhos nos Campos do Trevo',k:'kill',m:'trevinho',q:5,g:60,items:{p1:8},o:0},
-  {t:'Alcance nível de classe 10',k:'job',q:10,g:80,items:{p1:8},o:1},
-  {t:'Fale com a Mestra Nogueira e escolha sua classe',k:'tier',q:1,g:150,eq:'corpo0',o:2},
   {t:'Derrote 12 Nabos Bravos',k:'kill',m:'nabo',q:12,g:200,card:'joanete',eq:'cabeca0',o:3},
-  {t:'Encaixe uma carta em um equipamento',k:'socket',q:1,g:200,items:{p2:6},o:4},
   {t:'Enfrente o Rei Nabão',k:'kill',m:'reinabo',q:1,g:500,eq:'botas1',o:5},
   {t:'Colete esporos: derrote 15 Cogumins',k:'kill',m:'cogumim',q:15,g:600,items:{ore:4},o:6},
-  {t:'Refine um equipamento até +3 na Ferreira',k:'refine',q:3,g:500,items:{p2:10,ore:3},o:7},
-  {t:'Abra caminho: derrote 12 Ouriços Pinha',k:'kill',m:'pinha',q:12,g:500,x:0.5,items:{p2:4}},
-  {t:'Apague 12 Vaga-lanternas',k:'kill',m:'lanterna',q:12,g:700,x:0.6,items:{s1:6}},
+  {t:'Abra caminho: derrote 20 Ouriços Pinha',k:'kill',m:'pinha',q:20,g:500,x:.2,items:{p2:4}},
+  {t:'Apague 20 Vaga-lanternas',k:'kill',m:'lanterna',q:20,g:700,x:.2,items:{s1:6}},
   {t:'Enfrente Dona Micélia no Bosque',k:'kill',m:'micelia',q:1,g:1500,eq:'amuleto2',o:8},
-  {t:'Alcance nível de classe 20 e evolua de novo',k:'tier',q:2,g:2000,items:{p3:8,s2:5},o:9},
-  {t:'Derrote 18 Caranguejos-bule',k:'kill',m:'bule',q:18,g:1800,items:{ore:6},o:10},
-  {t:'Feche 14 Medusas Sombrinha',k:'kill',m:'sombrinha',q:14,g:1800,x:0.5,items:{p2:8}},
-  {t:'Estoure 14 Baiacus (e saia de perto!)',k:'kill',m:'baiacu',q:14,g:2200,x:0.6,items:{ore:4}},
+  {t:'Derrote 30 Caranguejos-bule',k:'kill',m:'bule',q:30,g:1800,items:{ore:6},o:10},
+  {t:'Feche 25 Medusas Sombrinha',k:'kill',m:'sombrinha',q:25,g:1800,x:.2,items:{p2:8}},
+  {t:'Estoure 25 Baiacus (e saia de perto!)',k:'kill',m:'baiacu',q:25,g:2200,x:.2,items:{ore:4}},
   {t:'Derrube o Capitão Casco',k:'kill',m:'casco',q:1,g:4000,eq:'corpo3',o:11},
-  {t:'Desmonte 16 Engrenatos',k:'kill',m:'engrenato',q:16,g:3000,x:0.5,items:{p3:6}},
-  {t:'Silencie 20 Livros Rabugentos',k:'kill',m:'livro',q:20,g:4000,items:{ore:10,p3:10},o:12},
-  {t:'Dobre 14 Lençóis Assustados',k:'kill',m:'lencol',q:14,g:4000,x:0.6,items:{s2:8}},
+  {t:'Desmonte 35 Engrenatos',k:'kill',m:'engrenato',q:35,g:3000,x:.2,items:{p3:6}},
+  {t:'Silencie 35 Livros Rabugentos',k:'kill',m:'livro',q:35,g:4000,items:{ore:10,p3:10},o:12},
+  {t:'Dobre 35 Lençóis Assustados',k:'kill',m:'lencol',q:35,g:4000,x:.2,items:{s2:8}},
   {t:'Pare o Cuco Colossal',k:'kill',m:'cuco',q:1,g:9000,eq:'capa4',o:13},
-  {t:'Vença 16 Pinguins na corrida',k:'kill',m:'pinguim',q:16,g:6000,x:0.5,items:{p3:10}},
-  {t:'Derrote 20 Raposas de Geada',k:'kill',m:'raposa',q:20,g:8000,items:{ore:15,s2:15},o:14},
-  {t:'Derreta 12 Golens Sorvete',k:'kill',m:'sorvete',q:12,g:9000,x:0.6,items:{ore:12}},
+  {t:'Vença 40 Pinguins na corrida',k:'kill',m:'pinguim',q:40,g:6000,x:.2,items:{p3:10}},
+  {t:'Derrote 45 Raposas de Geada',k:'kill',m:'raposa',q:45,g:8000,items:{ore:15,s2:15},o:14},
+  {t:'Derreta 40 Golens Sorvete',k:'kill',m:'sorvete',q:40,g:9000,x:.2,items:{ore:12}},
   {t:'Suba ao topo e enfrente o Dragão Algodão',k:'kill',m:'algodao',q:1,g:30000,eq:'amuleto4',o:15},
 ];

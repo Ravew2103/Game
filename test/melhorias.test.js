@@ -47,9 +47,9 @@ test('não há pontos de habilidade para completar tudo: a escolha é obrigatór
   const { no } = comHeroi();
   assert.deepEqual(no(`Object.keys(CLASSES).filter(c=>CLASSES[c].tier===2).filter(c=>{ S.cls=c; const custo=classSkills().reduce((a,s)=>a+SK[s].max,0), pontos=1+1+JOB_CAP.reduce((a,j)=>a+j-1,0)+4; return custo<=pontos; })`), []);
 });
-test('carta garantida depois de 60 derrotas sem sorte', () => {
+test('carta garantida depois de 100 derrotas sem sorte', () => {
   const { no } = noCampo();
-  no("var r=Math.random; Math.random=()=>.999; for (let i=0;i<60;i++) kill(spawn('trevinho',P.x+60,P.y)); Math.random=r; 0");
+  no("var r=Math.random; Math.random=()=>.999; for (let i=0;i<100;i++) kill(spawn('trevinho',P.x+60,P.y)); Math.random=r; 0");
   assert.equal(no("drops.filter(d=>d.kind==='card').length + (S.cards.trevinho||0)"), 1);
 });
 test('carta esquecida no chão vai para a coleção ao sair do mapa', () => {

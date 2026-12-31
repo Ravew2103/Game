@@ -36,7 +36,7 @@ function drawHero(c) {
 }
 const heroTop = () => { const h=lookNow||heroLook(); return (h.head!=null?[70,72,76,80,76][h.head]:HATTOP[S.cls]||62)+(CLASSES[S.cls].pet?4:0)-(P.sit?11:0); };
 function heroBars(c) { // vida (e mana, mais fina) sobre a cabeça
-  if (P.dead) return; const y=P.y-heroTop()-11, k=P.hp/D.hpM, low=k<.3; let col=k>.55?'#5fd04f':low?'#f2453a':'#ffb52e'; if (low&&Math.sin(time*11)>0) col='#ff8a78';
+  placaTocas(c); if (P.dead) return; const y=P.y-heroTop()-11, k=P.hp/D.hpM, low=k<.3; let col=k>.55?'#5fd04f':low?'#f2453a':'#ffb52e'; if (low&&Math.sin(time*11)>0) col='#ff8a78';
   lifeBar(c,P.x,y,50,6,k,P.gh/D.hpM,col); lifeBar(c,P.x,y+9,42,2.4,P.sp/D.spM,0,'#4fa8f0');
   if (P.esc>0) { const u=Math.min(1,P.esc/(D.hpM*D.escMax)); c.fillStyle='#ffe9a8'; c.fillRect(P.x-25,y-4,50*u,2.6); }
   const C=CARGAS[S.cls]; if (C) for (let i=0;i<CARGA_MAX;i++) { const on=i<(P.carga||0), X=P.x+(i-2)*10; c.fillStyle='rgba(42,22,30,.85)'; c.fillRect(X-4,y-14,8,8); c.fillStyle=on?C[2]:'#6a5560'; c.fillRect(X-2.6,y-12.6,5.2,5.2); }
@@ -71,7 +71,7 @@ function drawMob(c,m) {
 function mobTag(c,m) { // barra e nome: só de quem está ferido, na mira ou é chefe
   if (m.div>0) { const v=Math.min(1,m.divT/4); c.fillStyle='rgba(42,22,30,.9)'; c.fillRect(m.x-13,m.y+(m.T.boss?8:9),26,6); c.fillStyle='#c9a2ff'; c.fillRect(m.x-11.6,m.y+(m.T.boss?9.4:10.4),23.2*v,3.2); }
   const ml=males(m); ml.forEach((k,i)=>{ const X=m.x+(i-(ml.length-1)/2)*11, Y=m.y+(m.T.boss?-2:-1); c.fillStyle='rgba(42,22,30,.9)'; c.fillRect(X-5,Y-1,10,8); c.fillStyle=COR_MAL[k]; c.fillRect(X-3.6,Y+.4,7.2,5.2); if (k==='sangue'&&m.sg>1) label(c,m.sg,X,Y+6,'#ffffff',9); });
-  const T=m.T, on=P.target===m; if (!T.boss&&(m.gh<T.hp||on)) lifeBar(c,m.x,m.y+8,38,4.600,m.hp/T.hp,m.gh/T.hp,'#f0503f'); if (T.boss?!(m.angry>0):on) label(c,`${T.n} · ${T.lv}`,m.x,m.y+(T.boss?22:27),T.boss?'#ffd98a':T.lv>S.lv+5?'#ffb3a5':'#fff',T.boss?14:11.5);
+  const T=m.T, on=P.target===m; if (!T.boss&&(m.gh<T.hp||on)) lifeBar(c,m.x,m.y+8,38,4.600,m.hp/T.hp,m.gh/T.hp,'#f0503f'); if (T.boss?!(m.angry>0):on||T.alfa) label(c,`${T.n} · ${T.lv}`,m.x,m.y+(T.boss?22:27),T.boss?'#ffd98a':T.alfa?'#ffd23e':T.lv>S.lv+5?'#ffb3a5':'#fff',T.boss?14:T.alfa?13:11.5);
 }
 function drawCorpse(c,m) { // voa girando, clareia e some
   const T=m.T, k=m.t/m.d, h=T.boss?44:18, s=k<.7?1:1-(k-.7)/.3, [w0,h0,x0,y0]=MOBBOX(T), f=mobFrame(T.id,'h',0), put=q=>{ q.translate(0,-h); q.rotate(m.rot); q.scale(m.face*s,s); q.drawImage(f,-x0,-y0+h,w0,h0); };
@@ -148,10 +148,11 @@ function draw() {
 }
 // Seta dourada em volta do herói: aponta para o alvo da missão, ou para o portal que leva até ele
 function rumo() {
-  const q=missao(); if (!q||S.qdone||P.dead) return null; const ids=Object.keys(MAPS), aqui=ids.indexOf(map.id); let alvo=null;
-  if (q.k==='kill'||q.k==='job'&&map.id==='vila') alvo=q.k==='job'?1:ids.findIndex(i=>MAPS[i].mobs.includes(q.m)||MAPS[i].boss===q.m); else if (q.k==='refine'||q.k==='tier'&&canEvolve()) alvo=0; if (alvo==null||alvo<0) return null;
-  if (alvo!==aqui) return portals.find(p=>p.to===(alvo>aqui?map.next:map.prev)); if (alvo===0) return npcs.find(n=>n.id===(q.k==='refine'?'ferreira':'mestra'));
-  let b=null, bd=1e9; for (const m of mobs) if (m.T.id===q.m) { const d=dist(m,P); if (d<bd) { bd=d; b=m; } } return b;
+  const q=missao(); if (!q||feita()||P.dead) return null; const alvo=q.k==='kill'&&Object.keys(MAPS).find(i=>MAPS[i].mobs.includes(q.m)||MAPS[i].boss===q.m); if (!alvo) return null;
+  if (alvo!==map.id) { // o primeiro passo do caminho mais curto entre os mapas
+    const de={[map.id]:null}, fila=[map.id]; while (fila.length&&!(alvo in de)) { const i=fila.shift(); for (const v of [MAPS[i].prev,MAPS[i].next,MAPS[i].lado]) if (v&&!(v in de)) { de[v]=i; fila.push(v); } }
+    let v=alvo; while (de[v]&&de[v]!==map.id) v=de[v]; return portals.find(p=>p.to===v); }
+  let b=null, bd=1e9; for (const m of mobs) if (m.T.id===q.m) { const d=dist(m,P); if (d<bd) { bd=d; b=m; } } if (!b) for (const o of G.tocas||[]) if (o.m===q.m) b=o; return b;
 }
 function setaMissao(c) {
   const g=rumo(); if (!g||dist(g,P)<150||mobs.some(m=>m.T.boss&&m.angry>0)) return; const a=Math.atan2(g.y-P.y,g.x-P.x), r=66+Math.sin(time*5)*4; c.save(); c.translate(P.x+Math.cos(a)*r,P.y-24+Math.sin(a)*r*.8); c.rotate(a); LW=2.4; poly(c,[[13,0],[-7,-9],[-3,0],[-7,9]],'#ffd23e','#4a2f2a'); c.restore(); LW=2.2;

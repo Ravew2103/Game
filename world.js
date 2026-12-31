@@ -41,7 +41,24 @@ const TERR = {
     marks:[['iglu',760,1130],['iglu',1240,1040],['boneco',860,1010],['boneco',330,1130],['trono',1080,425],['totem',930,700],['totem',1230,700],['lanternagelo',300,980],['lanternagelo',640,1060],['lanternagelo',900,840],['trenó',700,1160],['placa',250,1110],['cristalg',1260,480],['cristalg',890,480]],
     scatter:[['pinheironeve',50],['cristal',22],['algodoeiro',34],['pedraneve',18],['montinho',40],['lanternagelo',4],['toconeve',6]], ring:['pinheironeve','pinheironeve','pedraneve'], crit:{coelhoneve:5,passaro:1}, amb:'neve' },
 };
-for (const id in TERR) { const T=TERR[id]; T.id=id; MAPS[id].bossAt=T.boss; MAPS[id].dust=T.path; MAPS[id].g=[T.pal[1],T.pal[0],T.pal[2]]; const a=T.roads[0].pts; MAPS[id].entry={ prev:MAPS[id].prev?[165,a[1][1]]:null, next:MAPS[id].next?[1640,a[a.length-2][1]+(a[a.length-1][1]-a[a.length-2][1])*.05]:null }; }
+// Os mapas de caça foram desenhados em 1800 e aqui crescem para 2700: as distâncias aumentam, e cada grupo de construções continua junto
+function amplia(T,W) {
+  const k=W/1800, ky=T.wall?(W-T.wall.y)/(1800-T.wall.y):k, X=x=>x*k, Y=y=>T.wall&&y>0?(y-T.wall.y)*ky+T.wall.y:y*ky, boss=T.boss, grupos=[], n=v=>Math.round(v);
+  const ancora=(x,y)=>{ if (boss&&Math.hypot(x-boss[0],y-boss[1])<215) return boss; const p=T.crops.find(c=>Math.hypot((x-c[0])/(c[2]+60),(y-c[1])/(c[3]+70))<1); if (p) return p; let g=grupos.find(g=>Math.hypot(g[0]-x,g[1]-y)<130); if (!g) grupos.push(g=[x,y]); return g; };
+  T.marks=T.marks.map(([t,x,y,...v])=>{ const a=ancora(x,y); return [t,n(X(a[0])+x-a[0]),n(Y(a[1])+y-a[1]),...v]; });
+  T.roads.concat(T.streams).forEach(r=>{ r.pts=r.pts.map(([x,y])=>[n(X(x)),n(Y(y))]); }); T.lakes=T.lakes.map(l=>[n(X(l[0])),n(Y(l[1])),n(l[2]*1.25),n(l[3]*1.25),l[4]]); T.mesas=T.mesas.map(l=>[n(X(l[0])),n(Y(l[1])),n(l[2]*1.15),n(l[3]*1.15),l[4],l[5]]); T.crops=T.crops.map(l=>[n(X(l[0])),n(Y(l[1])),n(l[2]*1.2),n(l[3]*1.2),l[4]]);
+  T.scatter=T.scatter.map(([t,q])=>[t,n(q*2.1)]); for (const c in T.crit) T.crit[c]=n(T.crit[c]*1.7); T.boss=[n(X(boss[0])),n(Y(boss[1]))]; if (T.sea) T.sea=n(Y(T.sea)); if (T.wall&&T.wall.fall) T.wall.fall=n(X(T.wall.fall)); T.bounds=[T.bounds[0],T.bounds[1],W-110,n(W-(1800-T.bounds[3]))]; T.w=W; }
+// Território de cada espécie: [monstro, x, y, quantos, raio]. Os mais fortes ficam longe da entrada
+const TOCAS = {
+  campos:[['trevinho',520,1290,6,230],['trevinho',760,1980,5,230],['joanete',1240,1880,5,230],['joanete',1080,1130,5,230],['nabo',2150,1560,5,230],['nabo',2180,820,5,230],['joanete',1760,2300,4,220]],
+  bosque:[['cogumim',520,1640,6,230],['cogumim',420,1010,4,210],['pinha',1300,1820,5,230],['pinha',1240,1080,5,220],['lanterna',2200,1960,5,230],['lanterna',2190,1240,5,230],['cogumim',1460,2360,5,220]],
+  costa:[['bule',480,1240,6,230],['bule',760,1750,5,220],['sombrinha',1360,1480,6,240],['sombrinha',1080,640,4,220],['baiacu',2230,1370,5,230],['baiacu',2150,1840,5,230]],
+  ruinas:[['engrenato',480,1200,6,230],['engrenato',760,2150,5,230],['livro',1230,1750,5,230],['livro',1810,2060,5,230],['lencol',2180,1560,5,230],['lencol',2330,900,5,220],['engrenato',420,680,4,210]],
+  pico:[['pinguim',480,1980,6,230],['pinguim',420,1290,5,220],['raposa',1240,1750,5,230],['raposa',1160,2330,5,230],['sorvete',2230,1560,5,230],['sorvete',2080,2330,5,230],['raposa',2360,900,4,210]] };
+const LADO = { campos:[1500,2440], bosque:[1700,2440], costa:[2050,420], ruinas:[1500,2440], pico:[1500,2360] };
+for (const id in TOCAS) { const T=TERR[id]; amplia(T,2700); T.tocas=TOCAS[id]; const l=T.lado=LADO[id], r=T.roads[0].pts, i=r.reduce((b,p,k)=>Math.abs(p[0]-l[0])<Math.abs(r[b][0]-l[0])?k:b,0), m=r[i]; T.roads.push({w:40,pts:[m,[(m[0]*2+l[0])/3+40,(m[1]*2+l[1])/3],[(m[0]+l[0]*2)/3-40,(m[1]+l[1]*2)/3],[l[0],l[1]+(l[1]>m[1]?10:-10)]],paved:T.roads[0].paved}); }
+Object.assign(TERR,TERR_NOVO);
+for (const id in TERR) { const T=TERR[id]; T.id=id; T.w=T.w||1800; MAPS[id].bossAt=T.boss; MAPS[id].dust=T.path; MAPS[id].g=[T.pal[1],T.pal[0],T.pal[2]]; const a=T.roads[0].pts; MAPS[id].entry={ lado:T.lado||null, prev:MAPS[id].prev?(id==='pomar'?null:[165,a[1][1]]):null, next:MAPS[id].next?[T.w-160,a[a.length-2][1]+(a[a.length-1][1]-a[a.length-2][1])*.05]:null }; }
 
 // ----- Geometria -----
 const mkBlob=(x,y,rx,ry,s=1,w=.13)=>({x,y,rx,ry,s,w});
@@ -56,7 +73,7 @@ const seaY=(T,x)=>T.sea+26*Math.sin(x/170+.6)+12*Math.sin(x/63+2);
 
 let G=null; // terreno do mapa atual, já calculado
 function buildTerrain(id) {
-  const T=TERR[id], R=rng(id.length*7919+id.charCodeAt(0)*131+id.charCodeAt(1)*17+5); G={T,chunks:new Map(),R,seed:id.charCodeAt(0)};
+  const T=TERR[id], R=rng(id.length*7919+id.charCodeAt(0)*131+id.charCodeAt(1)*17+5); WORLD=T.w; G={T,chunks:new Map(),R,seed:id.charCodeAt(0)};
   G.roads=T.roads.map(r=>{ const q=smooth(r.pts); return {...r,q,p:lineP(q)}; }); G.streams=T.streams.map(r=>{ const q=smooth(r.pts); return {...r,q,p:lineP(q)}; });
   G.lakes=T.lakes.map(l=>{ const b=mkBlob(l[0],l[1],l[2],l[3],l[4],.15); b.p=blobPath(b); b.bank=blobPath(b,1.080,0,3); b.in=blobPath(b,.8); return b; });
   G.mesas=T.mesas.map(l=>{ const b=mkBlob(l[0],l[1],l[2],l[3],l[4],.12); b.h=l[5]; return b; }); G.crops=T.crops.map(l=>({b:mkBlob(l[0],l[1],l[2],l[3],3,.05),k:l[4],p:null}));
@@ -66,9 +83,11 @@ function buildTerrain(id) {
   solids=[...G.lakes.map(b=>({...b,kind:'agua'})),...G.mesas.map(b=>({...b,y:b.y-b.h/2+6,ry:b.ry+b.h/2-4,kind:'mesa'}))]; if (T.boss) G.arena=mkBlob(T.boss[0],T.boss[1],175,122,2,.02);
   // cenário
   const road=(x,y)=>Math.min(...G.roads.map(r=>segD(r.q,x,y)-r.w/2)), str=(x,y)=>G.streams.length?Math.min(...G.streams.map(r=>segD(r.q,x,y)-r.w/2)):1e9; G.road=road; G.str=str;
-  const [x0,y0,x1,y1]=T.bounds; decor=[]; const put=(t,x,y,v)=>{ decor.push({t,x,y,v:v??(R()*6|0)}); }; for (const [t,x,y,v] of T.marks) put(t,x,y,v);
-  const free=(x,y,r,m=14)=>road(x,y)>r+4&&str(x,y)>r+4&&!G.lakes.some(b=>inBlob(b,x,y,1.120+r/b.rx))&&!G.mesas.some(b=>inBlob({...b,y:b.y-b.h*.35},x,y,1.080+(r+20)/b.rx))&&!G.crops.some(k=>inBlob(k.b,x,y,1.080+r/k.b.rx))&&!(T.plaza&&Math.hypot((x-T.plaza[0])/(T.plaza[2]+r+14),(y-T.plaza[1])/(T.plaza[3]+r+14))<1)&&!(G.arena&&Math.hypot((x-G.arena.x)/(195+r),(y-G.arena.y)/(142+r))<1)&&!(T.sea&&y>seaY(T,x)-24-r)&&!(T.wall&&y<wallY(T,x)+26+r*.5)&&!decor.some(d=>{ const q=DEC[d.t]; return Math.hypot(d.x-x,(d.y-y)*1.250)<(q.r||6)*1.150+r+m; });
-  for (const [t,n] of T.scatter) { const q=DEC[t], r=q.r||5; for (let i=0,g=0;i<n&&g<n*14;g++) { const x=lerp(x0-20,x1+20,R()), y=lerp(y0-10,y1+30,R()); if (!free(x,y,r,q.r?16:5)) continue; put(t,x,y); i++; } }
+  const [x0,y0,x1,y1]=T.bounds; decor=[]; // grade só para esta montagem: diz rápido se já há algo perto
+  const chao=new Map(), anota=d=>{ const k=(d.x/110|0)*1000+(d.y/110|0); chao.has(k)?chao.get(k).push(d):chao.set(k,[d]); }, perto=(x,y,r,m)=>{ const I=x/110|0, J=y/110|0; for (let i=I-2;i<=I+2;i++) for (let j=J-2;j<=J+2;j++) for (const d of chao.get(i*1000+j)||NONE) if (Math.hypot(d.x-x,(d.y-y)*1.250)<(DEC[d.t].r||6)*1.150+r+m) return true; return false; };
+  const put=(t,x,y,v)=>{ const d={t,x,y,v:v??(R()*6|0)}; decor.push(d); anota(d); }; for (const [t,x,y,v] of T.marks) put(t,x,y,v);
+  const free=(x,y,r,m=14)=>road(x,y)>r+4&&str(x,y)>r+4&&!G.lakes.some(b=>inBlob(b,x,y,1.120+r/b.rx))&&!G.mesas.some(b=>inBlob({...b,y:b.y-b.h*.35},x,y,1.080+(r+20)/b.rx))&&!G.crops.some(k=>inBlob(k.b,x,y,1.080+r/k.b.rx))&&!(T.plaza&&Math.hypot((x-T.plaza[0])/(T.plaza[2]+r+14),(y-T.plaza[1])/(T.plaza[3]+r+14))<1)&&!(G.arena&&Math.hypot((x-G.arena.x)/(195+r),(y-G.arena.y)/(142+r))<1)&&!(T.sea&&y>seaY(T,x)-24-r)&&!(T.wall&&y<wallY(T,x)+26+r*.5)&&!(T.lado&&Math.hypot(x-T.lado[0],y-T.lado[1])<90+r)&&!perto(x,y,r,m);
+  marcaTocas(T,R,put,free); for (const [t,n] of T.scatter) { const q=DEC[t], r=q.r||5; for (let i=0,g=0;i<n&&g<n*14;g++) { const x=lerp(x0-20,x1+20,R()), y=lerp(y0-10,y1+30,R()); if (!free(x,y,r,q.r?16:5)||q.r&&G.tocas.some(o=>Math.hypot(x-o.x,(y-o.y)*1.4)<o.r*.72)) continue; put(t,x,y); i++; } }
   // topo dos platôs também tem vegetação
   for (const b of G.mesas) for (let i=0;i<4;i++) { const a=R()*TAU, q=.25+R()*.45, t=T.ring[R()*T.ring.length|0]; decor.push({t,x:b.x+Math.cos(a)*b.rx*q,y:b.y-b.h+Math.sin(a)*b.ry*q,v:R()*6|0,top:1}); }
   // bordas fechadas por mata, rochas ou mar
@@ -77,6 +96,20 @@ function buildTerrain(id) {
   if (T.wall) for (let x=20;x<WORLD;x+=58) { if (T.wall.fall&&Math.abs(x-T.wall.fall)<60) continue; const t=T.ring[R()*T.ring.length|0]; decor.push({t,x:x+R()*26,y:wallY(T,x)-T.wall.h-6-R()*40,v:R()*6|0,top:1,ed:1}); }
   decor=decor.filter(d=>d.y>-20&&d.y<WORLD+150); decor.sort((a,b)=>a.y-b.y); hard=decor.filter(d=>DEC[d.t].r&&!d.top); grid.clear(); for (const d of hard) { const q=DEC[d.t].r+26; for (let i=Math.floor((d.x-q)/GC);i<=Math.floor((d.x+q)/GC);i++) for (let j=Math.floor((d.y-q)/GC);j<=Math.floor((d.y+q)/GC);j++) { const k=i*1000+j; grid.has(k)?grid.get(k).push(d):grid.set(k,[d]); } } lights=decor.filter(d=>DEC[d.t].glow);
   // moitas e detalhes miúdos do chão, sorteados por bloco na hora de pintar
+}
+// ----- Territórios -----
+// O que enfeita a toca de cada espécie: [peça, quantas]
+const NINHO = { trevinho:[['flor',14],['capim',8]], joanete:[['arbusto',5],['flor',8]], nabo:[['canteiro',4],['capim',6]], cogumim:[['cogumelo',5],['cogumelinho',10]], pinha:[['tronco',3],['toco',4]], lanterna:[['cogulampada',5]], bule:[['xicara',3],['caco',6]], sombrinha:[['coral',5],['concha',6]], baiacu:[['coral',4],['estrela',6]],
+  engrenato:[['engrenagemp',6]], livro:[['livros',5],['estante',2]], lencol:[['lampiaoroxo',4],['varal',2]], pinguim:[['iglu',1],['montinho',6]], raposa:[['cristal',5],['montinho',5]], sorvete:[['cristal',4],['pedraneve',4]],
+  abelha:[['colmeia',4],['flor',12]], lagarta:[['arbusto',6],['capim',8]], pera:[['cesto',5],['toco',3]], sapo:[['junco',10],['vitoria',0]], pernilongo:[['cogulampada',3],['junco',8]], carnivora:[['samambaia',10],['osso',2]], cacto:[['cactinho',7]], tatu:[['pedracanela',5],['canelapau',4]], escorpiao:[['osso',3],['canelapau',5]],
+  toupeira:[['vagonete',2],['toco',3]], morcego:[['cristalro',4]], caracol:[['cristalro',6]], pimenta:[['pimenteira',7]], pipoca:[['talheres',3],['rochalava',3]], salamandra:[['fogareiro',4],['rochalava',3]] };
+const naToca=(o,x,y,k=1)=>Math.hypot(x-o.x,(y-o.y)*1.4)<o.r*k;
+// Acha, perto do lugar pedido, um chão aberto o bastante e longe do chefe, dos portais e dos outros territórios
+function marcaTocas(T,R,put,free) {
+  G.tocas=[]; if (!T.tocas) return; const [x0,y0,x1,y1]=T.bounds, anda=(x,y)=>x>x0+20&&x<x1-20&&y>y0+20&&y<y1-10&&!(T.wall&&y<wallY(T,x)+70)&&!(T.sea&&y>seaY(T,x)-50)&&G.str(x,y)>8&&!solids.some(b=>inBlob(b,x,y,1.1)), portas=[MAPS[T.id].entry.prev,MAPS[T.id].entry.next,T.lado].filter(Boolean);
+  for (const [m,x,y,n,r] of T.tocas) { let b=null, bv=-1e9; for (let a=0;a<90;a++) { const d=Math.sqrt(a)*46, X=x+Math.cos(a*2.4)*d, Y=y+Math.sin(a*2.4)*d*.8; if (portas.some(p=>Math.hypot(X-p[0],Y-p[1])<r+90)||Math.hypot(X-T.boss[0],(Y-T.boss[1])*1.3)<r*.8+235) continue; let ok=0; for (let i=0;i<24;i++) { const q=r*Math.sqrt((i+.5)/24); if (anda(X+Math.cos(i*2.4)*q,Y+Math.sin(i*2.4)*q/1.4)) ok++; }
+      const junto=G.tocas.reduce((s,o)=>s+Math.max(0,1-Math.hypot(o.x-X,(o.y-Y)*1.2)/((o.r+r)*1.05)),0), v=ok/24*3-d/700-junto*5; if (v>bv) { bv=v; b=[X,Y]; } }
+    const o={m,x:Math.round(b[0]),y:Math.round(b[1]),n,r}; G.tocas.push(o); for (const [t,k] of NINHO[m]||[]) { const q=DEC[t], z=q.r||5; for (let i=0,g=0;i<k&&g<k*12;g++) { const a=R()*TAU, u=r*(q.r?.72+R()*.3:.25+R()*.75), X=o.x+Math.cos(a)*u, Y=o.y+Math.sin(a)*u/1.4; if (!anda(X,Y)||!free(X,Y,z,q.r?10:4)) continue; put(t,X,Y); i++; } } }
 }
 let solids=[], hard=[], lights=[]; const GC=110, grid=new Map(), NONE=[]; // grade para achar rápido os obstáculos próximos
 const inWater = (x,y) => G&&G.streams.length&&G.str(x,y)<0&&!G.bridges.some(b=>{ const dx=x-b.x, dy=y-b.y, c=Math.cos(-b.a), s=Math.sin(-b.a); return Math.abs(dx*c-dy*s)<b.l/2&&Math.abs(dx*s+dy*c)<b.w/2; });
@@ -124,11 +157,11 @@ function paintTiles(c,V,T) { // piso antigo das ruínas: placas falhadas
 }
 const offW = (p,dy) => { const q=new Path2D(); q.rect(-900,-900,WORLD+1800,WORLD+1800); q.addPath(p,{a:1,b:0,c:0,d:1,e:0,f:dy}); return q; }; // sombra interna, em medidas do mundo
 function paintWater(c,V,T,mini) {
-  const ice=T.ice, deep=ice?'#8fc4e6':T.id==='bosque'?'#2f8a8f':T.id==='ruinas'?'#6a5fae':'#2f93bd', shal=ice?'#d6effa':T.id==='bosque'?'#5fc0b0':T.id==='ruinas'?'#a08fd8':'#7fd4e2', bank=ice?'#b5cfe2':T.tex==='areia'?'#d9b67a':T.id==='bosque'?'#4a5a42':T.id==='ruinas'?'#6d5a78':'#a88a5c';
+  const ice=T.ice, deep=T.agua?T.agua[0]:ice?'#8fc4e6':T.id==='bosque'?'#2f8a8f':T.id==='ruinas'?'#6a5fae':'#2f93bd', shal=T.agua?T.agua[1]:ice?'#d6effa':T.id==='bosque'?'#5fc0b0':T.id==='ruinas'?'#a08fd8':'#7fd4e2', bank=T.agua?T.agua[2]:ice?'#b5cfe2':T.tex==='areia'?'#d9b67a':T.id==='bosque'?'#4a5a42':T.id==='ruinas'?'#6d5a78':'#a88a5c';
   for (const s of G.streams) { c.lineCap='round'; c.lineJoin='round'; for (const [w,col,a] of [[s.w+20,shade(T.pal[0],-.25),.25],[s.w+10,bank,1],[s.w+3,shade(bank,-.3),1],[s.w,shal,1],[s.w*.55,mix(shal,deep,.55),.8]]) { c.globalAlpha=a; c.lineWidth=w; c.strokeStyle=col; c.stroke(s.p); } c.globalAlpha=1; if (mini) continue; const R=rng(77); for (let i=1;i<s.q.length;i++) { const [x,y]=s.q[i]; for (let k=0;k<3;k++) { const X=x+(R()-.5)*s.w*1.150, Y=y+(R()-.5)*26, z=3+R()*6, u=R(); if (see(V,X,Y,10)) { ell(c,X+1,Y+1.500,z,z*.62,'rgba(20,60,80,.35)',null); ell(c,X,Y,z,z*.62,shade('#a9a39a',(u-.5)*.35),null); ell(c,X-z*.2,Y-z*.2,z*.5,z*.22,'rgba(255,255,255,.4)',null); } } } }
   for (const b of G.lakes) { if (!see(V,b.x,b.y,b.rx*1.300)) continue; c.fillStyle=hexA(shade(T.pal[0],-.3),.3); c.fill(blobPath(b,1.140,0,2)); c.fillStyle=bank; c.fill(b.bank); c.fillStyle=shade(bank,-.32); c.fill(blobPath(b,1.020,0,-1)); c.save(); c.clip(b.p); const g=c.createRadialGradient(b.x,b.y,b.ry*.2,b.x,b.y,b.rx); g.addColorStop(0,deep); g.addColorStop(.62,mix(deep,shal,.4)); g.addColorStop(1,shal); c.setTransform(c.getTransform()); c.fillStyle=g; c.fillRect(b.x-b.rx*1.300,b.y-b.ry*1.400,b.rx*2.600,b.ry*2.800); c.fillStyle='rgba(20,40,70,.26)'; c.fill(offW(blobPath(b),9),'evenodd'); if (ice&&!mini) { const R=rng(b.s*91); for (let i=0;i<9;i++) { const x=b.x+(R()-.5)*b.rx*1.700, y=b.y+(R()-.5)*b.ry*1.600; poll2(c,jag2(R,x,y,x+(R()-.5)*120,y+(R()-.5)*50,6,9),1.500,'rgba(255,255,255,.8)'); } c.globalAlpha=.35; for (let i=0;i<5;i++) ell(c,b.x+(R()-.5)*b.rx,b.y+(R()-.5)*b.ry,30+R()*30,6+R()*5,'#ffffff',null); c.globalAlpha=1; } c.restore(); c.lineWidth=2.400; c.strokeStyle=ice?'#ffffff':'rgba(255,255,255,.55)'; c.stroke(b.p); if (mini) continue;
     const R=rng(b.s*53+9); for (let i=0;i<26;i++) { const a=R()*TAU, k=1.060+R()*.07, r=bR(b,a)*k, x=b.x+Math.cos(a)*b.rx*r, y=b.y+Math.sin(a)*b.ry*r, z=3+R()*6, u=R(); if (!see(V,x,y,10)) continue; ell(c,x+1,y+2,z,z*.65,'rgba(30,30,50,.28)',null); ell(c,x,y,z,z*.65,shade(ice?'#c5d8e8':'#b0a89e',(u-.5)*.3),null); ell(c,x-z*.25,y-z*.25,z*.45,z*.22,'rgba(255,255,255,.5)',null); }
-    if (!ice&&T.tex!=='areia') for (let i=0;i<9;i++) { const a=R()*TAU, k=.35+R()*.45, x=b.x+Math.cos(a)*b.rx*k, y=b.y+Math.sin(a)*b.ry*k, z=7+R()*6, r0=R()*TAU; if (!see(V,x,y,16)) continue; ell(c,x+1,y+3,z,z*.55,'rgba(10,40,60,.3)',null); c.save(); c.translate(x,y); c.scale(1,.56); c.beginPath(); c.moveTo(0,0); c.arc(0,0,z,r0+.35,r0+TAU-.35); c.closePath(); c.fillStyle='#6fb25a'; c.fill(); c.lineWidth=1.400; c.strokeStyle='#3f7a3a'; c.stroke(); c.restore(); if (i%3===0) { for (let q=0;q<6;q++) ell(c,x+Math.cos(q*TAU/6)*3.200,y-2+Math.sin(q*TAU/6)*2,2.400,1.800,'#ffc4da',null); ell(c,x,y-2.500,1.700,1.500,'#ffe27a',null); } } }
+    if (!ice&&T.tex!=='areia'&&(!T.agua||T.id==='brejo')) for (let i=0;i<9;i++) { const a=R()*TAU, k=.35+R()*.45, x=b.x+Math.cos(a)*b.rx*k, y=b.y+Math.sin(a)*b.ry*k, z=7+R()*6, r0=R()*TAU; if (!see(V,x,y,16)) continue; ell(c,x+1,y+3,z,z*.55,'rgba(10,40,60,.3)',null); c.save(); c.translate(x,y); c.scale(1,.56); c.beginPath(); c.moveTo(0,0); c.arc(0,0,z,r0+.35,r0+TAU-.35); c.closePath(); c.fillStyle='#6fb25a'; c.fill(); c.lineWidth=1.400; c.strokeStyle='#3f7a3a'; c.stroke(); c.restore(); if (i%3===0) { for (let q=0;q<6;q++) ell(c,x+Math.cos(q*TAU/6)*3.200,y-2+Math.sin(q*TAU/6)*2,2.400,1.800,'#ffc4da',null); ell(c,x,y-2.500,1.700,1.500,'#ffe27a',null); } } }
   if (T.sea) { const P2=new Path2D(), top=(d,p)=>{ for (let x=-40;x<=WORLD+40;x+=16) p.lineTo(x,seaY(T,x)+d); }; const area=d=>{ const p=new Path2D(); p.moveTo(-60,WORLD+200); top(d,p); p.lineTo(WORLD+60,WORLD+200); p.closePath(); return p; }; c.fillStyle='rgba(150,110,60,.28)'; c.fill(area(-16)); c.fillStyle='#cfae78'; c.fill(area(-7)); const g=c.createLinearGradient(0,T.sea,0,WORLD); g.addColorStop(0,'#a5ecea'); g.addColorStop(.25,'#5cc7d8'); g.addColorStop(1,'#1f7fb0'); c.fillStyle=g; c.fill(area(6)); }
 }
 const poll2=(c,p,w,col)=>{ c.beginPath(); p.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1])); c.lineWidth=w; c.lineJoin=c.lineCap='round'; c.strokeStyle=col; c.stroke(); };
@@ -170,7 +203,7 @@ function paintArea(c,V,mini) {
     // cada bloco sorteia as suas e pinta também as dos vizinhos que invadem a borda, para não haver emenda
     tiled(V,73,151,7,(R,X,Y)=>{ for (let i=0;i<9;i++) { const x=X+R()*CH, y=Y+R()*CH, r=18+R()*34; if (!see(V,x,y,r)) continue; c.globalAlpha=.16; ell(c,x,y,r,r*.55,i%2?T.pal[3]:T.pal[0],null); } }); c.globalAlpha=1; }
   if (T.tiles&&!mini) paintTiles(c,V,T); paintWater(c,V,T,mini); paintRoad(c,V,T,mini); if (T.plaza) paintPlaza(c,V,T,mini); for (const k of G.crops) { if (mini) { c.fillStyle='#9a6d45'; c.fill(blobPath(k.b)); } else paintCrops(c,V,k); } for (const b of G.bridges) if (see(V,b.x,b.y,110)) paintBridge(c,b);
-  if (G.arena&&see(V,G.arena.x,G.arena.y,230)) ARENA[T.id](c,G.arena); if (T.wall) paintWall(c,V,T,mini); for (const b of [...G.mesas].sort((a,b)=>a.y-b.y)) paintMesa(c,V,b,T,mini);
+  if (G.arena&&see(V,G.arena.x,G.arena.y,230)) ARENA[T.arena||T.id](c,G.arena); if (T.wall) paintWall(c,V,T,mini); for (const b of [...G.mesas].sort((a,b)=>a.y-b.y)) paintMesa(c,V,b,T,mini);
   if (mini) return;
   // sombras compridas do cenário, todas para o mesmo lado
   for (const d of decor) { const q=DEC[d.t]; if (q.sh===0) continue; const h=q.h*(q.shk||1); if (d.x-q.h>V[2]||d.x+q.h*1.200<V[0]||d.y-20>V[3]||d.y+q.h*.4<V[1]) continue; castShadow(c,d); }

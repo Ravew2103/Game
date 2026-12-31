@@ -22,17 +22,23 @@ de build. As fontes vêm do Google Fonts; sem internet, o jogo usa as do sistema
 - **Nove atributos**, com marcos de 5 em 5 e de 10 em 10. Com 30 pontos em um deles,
   você escolhe um dom entre dois; até três ficam ligados. A ficha explica cada número
   e mostra de onde ele vem.
-- **Seis mapas**: a vila e cinco áreas de caça, cada uma com um chefe. O botão
+- **Onze mapas**: a vila e dez áreas de caça, cada uma com um chefe. Do nível 6 ao 50
+  sempre há pelo menos duas áreas para o nível do herói. Cada espécie vive em um
+  território próprio, com placa e nível, e renasce nele. O botão
   Viajar teletransporta de graça para qualquer zona, menos no meio de uma luta.
-- **20 monstros**, cada um com a própria carta, e seis combos de cartas.
-- **216 equipamentos** em oito partes do corpo: 45 itens únicos que mudam regras, sete
+- **40 monstros**, cada um com a própria carta, e 12 combos de cartas.
+- **256 equipamentos** em oito partes do corpo: 70 itens únicos que mudam regras, doze
   conjuntos de três peças e várias linhas por faixa de nível, com quatro raridades,
   bônus sorteados, espaços para cartas e refino até +10. O álbum mostra quem solta cada um.
 - **Combate com aviso e esquiva**: a marca vermelha no chão mostra onde o golpe vai
   cair. Cada chefe tem os próprios golpes, e várias espécies têm um truque.
-- **24 missões** em sequência e, depois delas, contratos de caça sem fim.
+- **19 missões** em sequência, mais quatro em cada área paralela, todas de caça. Depois
+  delas, contratos sem fim.
+- **Jornada longa**: maestria por espécie, um Alfa a cada 45 derrotas da mesma espécie
+  e níveis de Lenda depois do 50. Um robô que não para leva de 4 a 5 horas e meia até o 50.
 - **Mundo Desperto**: vencer o Dragão Algodão libera até 30 níveis de desafio, com
-  todos os mapas mais fortes e uma regra extra em cada um. Fica na janela Viajar.
+  todos os mapas mais fortes e uma regra extra em cada um. Fica na janela Viajar. Os
+  itens de lá já vêm despertos, e a ferreira desperta os antigos.
 
 ## Controles
 
@@ -69,11 +75,13 @@ escopo, então a ordem importa.
 | `sinergia.js` | auras, variações, passivas novas, reações e golpes finais |
 | `atributos.js` | atributos novos, marcos, dons e o texto da ficha |
 | `oficios.js` | onze classes, ajudantes, armadilhas e regras próprias delas |
+| `regioes.js` | as cinco áreas paralelas: monstros, terreno, territórios e missões |
 | `tesouros.js` | linhas de itens, itens únicos, conjuntos e os efeitos deles |
 | `art.js`, `sprites.js` | funções de desenho, ícones e quadros de animação |
 | `weapons.js`, `hero.js`, `mobs.js` | desenho das armas, dos heróis e dos monstros |
 | `fx.js` | efeitos visuais e sons |
 | `world.js`, `decor.js` | terreno e cenário |
+| `jornada.js` | maestria, Alfas, Lenda, itens despertos e placas dos territórios |
 | `engine.js` | regras: combate, experiência, missões e evolução |
 | `golpes.js` | avisos no chão, golpes dos chefes, truques dos monstros e esquiva |
 | `render.js` | desenho da cena e câmera |
@@ -98,4 +106,6 @@ tabelas de `data.js`, as regras e o salvamento. Eles não conferem o desenho: is
 ainda se vê abrindo o jogo.
 
 Para o equilíbrio, `node tools/simular.js` mede o dano de cada classe final e
-`node tools/chefes.js . classe 5` põe um robô que esquiva contra os cinco chefes.
+`node tools/chefes.js . classe 5` põe um robô que esquiva contra os dez chefes.
+`node tools/campanha.js classe 50` joga do nível 1 ao 50 e mostra o tempo, e
+`node tools/campanha.js desperto classe` mede o Mundo Desperto.

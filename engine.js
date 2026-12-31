@@ -4,14 +4,14 @@ let mobs=[], drops=[], shots=[], zones=[], warns=[], decor=[], npcs=[], portals=
 const UI = { toast(){}, hud(){}, refresh(){}, npc(){}, save(){}, quest(){}, dead(){}, levelUp(){}, ending(){} }; // preenchido em ui.js
 
 function newState(name, look) {
-  return { v:1, name, look, cls:'aprendiz', lv:1, xp:0, job:1, jxp:0, pts:12, spts:1, stats:{str:3,agi:3,vit:3,int:3,dex:3,luk:3,car:3,sab:3,ten:3}, dons:{}, skills:{golpe:1}, bar:['golpe',null,null,null,null], aura:null, runas:{}, siner:1,
-    money:50, uid:1, inv:[{u:1,id:'adaga0',r:0,s:1,c:[]}], eq:{arma:1}, cards:{}, found:{}, use:{p1:10,s1:3}, ore:0, junk:{}, q:0, qn:0, qv:2, dif:0, difMax:0, azar:{}, kills:{}, maps:['vila','campos'], map:'vila', bossT:{}, play:0, auto:false, t:Date.now() };
+  return { v:1, nov:NOVIDADE, name, look, cls:'aprendiz', lv:1, xp:0, job:1, jxp:0, pts:12, spts:1, stats:{str:3,agi:3,vit:3,int:3,dex:3,luk:3,car:3,sab:3,ten:3}, dons:{}, skills:{golpe:1}, bar:['golpe',null,null,null,null], aura:null, runas:{}, siner:1,
+    money:50, uid:1, inv:[{u:1,id:'adaga0',r:0,s:1,c:[]}], eq:{arma:1}, cards:{}, found:{}, use:{p1:10,s1:3}, ore:0, junk:{}, q:0, qn:0, qv:3, dif:0, difMax:0, azar:{}, kills:{}, maps:['vila','campos'], map:'vila', bossT:{}, play:0, auto:false, t:Date.now() };
 }
 const lineage = id => { const l=[]; while (id) { l.unshift(id); id=CLASSES[id].from; } return l; };
 const classSkills = () => lineage(S.cls).flatMap(c => CLASSES[c].sk);
 const eqItem = s => S.inv.find(i => i.u===S.eq[s]);
 const canUse = it => { const I=ITEMS[it.id]; return S.lv>=TIER_LV[I.t] && (I.slot!=='arma' || CLASSES[S.cls].weap.includes(I.w)); };
-function itemBonus(it) { const I=ITEMS[it.id], o={}; for (const [k,v] of Object.entries(baseItem(I))) o[k] = (k==='atk'||k==='matk'||k==='def')&&v>0 ? Math.round(v*(1+it.r*.08)+(it.r>0?it.r:0)) : v; if (!it.x) return o; const k=it.xt==null?1:(.45+faixa(S.lv)*.1375)/(.45+it.xt*.1375); return mergeB(o,k===1?it.x:Object.fromEntries(Object.entries(it.x).map(([a,v])=>[a,Math.round(v*k)]))); }
+function itemBonus(it) { const I=ITEMS[it.id], o={}; for (const [k,v] of Object.entries(baseItem(I))) o[k] = (k==='atk'||k==='matk'||k==='def')&&v>0 ? Math.round((v*(1+it.r*.08)+(it.r>0?it.r:0))*(1+(it.d||0)*DESP_ITEM)) : v; if (!it.x) return o; const k=it.xt==null?1:(.45+faixa(S.lv)*.1375)/(.45+it.xt*.1375); return mergeB(o,k===1?it.x:Object.fromEntries(Object.entries(it.x).map(([a,v])=>[a,Math.round(v*k)]))); }
 
 // Soma tudo: atributos, equipamentos, cartas, passivas, buffs e marcos
 function calc() {
@@ -22,6 +22,7 @@ function calc() {
   D.combos = COMBOS.filter(c => c.c.every(m => worn.includes(m))); D.combos.forEach(c => add(c.b,1,'Combo '+c.n));
   for (const id of classSkills()) if (SK[id].t==='pas' && S.skills[id]) add(SK[id].b, skEff(S.skills[id]),SK[id].n);
   if (S.aura&&!S.skills[S.aura]) S.aura=null; if (P) P.buffs=S.aura?[{id:S.aura,lv:S.skills[S.aura],t:Infinity}]:[]; const auraK=1+S.stats.car*.004+((b.auraP||0)+(MILES.car[10](Math.floor((S.stats.car+(b.car||0)+(b.all||0))/10)).auraP||0))/100; if (S.aura) add(SK[S.aura].b, skEff(S.skills[S.aura])*auraK,'Aura '+SK[S.aura].n);
+  jornadaBonus().forEach(([o,n])=>add(o,1,n));
   bonusForma().forEach(([o,k,n])=>add(o,k,n));
   const C=CLASSES[S.cls], st={}; for (const k in STATS) st[k]=S.stats[k]+(b[k]||0)+(b.all||0);
   const w=eqItem('arma'), I=w&&ITEMS[w.id], ty=I?I.w:null, main = ty==='arco' ? st.dex : ty==='baralho' ? st.luk*.7+st.dex*.4 : ty==='adaga' ? st.str*.72+st.agi*.38 : st.str;
@@ -43,17 +44,19 @@ function rng(seed) { return () => (seed=(seed*16807)%2147483647)/2147483647; }
 // Cartas e equipamentos que ficaram no chão vão para a bolsa ao sair do mapa
 const recolher = () => { for (const d of drops.splice(0)) if (d.kind==='eq'||d.kind==='card') collect(d); };
 function enterMap(id, from) {
-  recolher();
+  recolher(); if (P) P.masc=0;
   map = MAPS[id]; map.id = id; S.map = id; if (!S.maps.includes(id)) { S.maps.push(id); UI.toast('Novo mapa: '+map.n,'gold'); }
   mobs=[]; drops=[]; shots=[]; zones=[]; aliados=aliados.filter(a=>a.s.seg&&!a.trap); warns=[]; pocas=[]; portals=[]; timers=[]; parts=[]; texts=[]; fxU=[]; fxO=[]; gibs=[]; corpses=[]; freeze=slowT=trauma=punch=flashA=hurtA=0;
   dropChunks(); buildTerrain(id); G.quota=99; npcs = id==='vila' ? NPCS.map(n=>({...n})) : [];
-  const E=map.entry, T=G.T; if (map.prev) portals.push({x:E.prev[0],y:E.prev[1],to:map.prev}); if (map.next) portals.push({x:E.next[0],y:E.next[1],to:map.next}); map.bossPos=T.boss?{x:T.boss[0],y:T.boss[1]}:null;
-  const at=from===map.next&&from?[E.next[0]-82,E.next[1]]:from===map.prev&&from?[E.prev[0]+82,E.prev[1]]:id==='vila'?[900,1035]:[E.prev[0]+82,E.prev[1]];
+  const E=map.entry, T=G.T; if (map.prev) portals.push({x:E.prev[0],y:E.prev[1],to:map.prev}); if (map.next) portals.push({x:E.next[0],y:E.next[1],to:map.next}); if (map.lado) portals.push({x:E.lado[0],y:E.lado[1],to:map.lado,lado:1}); map.bossPos=T.boss?{x:T.boss[0],y:T.boss[1]}:null;
+  const at=from===map.next&&from?[E.next[0]-82,E.next[1]]:from===map.prev&&from?[E.prev[0]+82,E.prev[1]]:id==='vila'?[900,1035]:map.lado&&(from===map.lado||!E.prev)?[E.lado[0],E.lado[1]+(E.lado[1]>WORLD/2?-92:92)]:[E.prev[0]+82,E.prev[1]];
   P.x=at[0]; P.y=at[1]; P.tx=null; P.target=null; P.queue=null; P.cast=null; P.sit=false; P.sw=null; P.kx=P.ky=0; P.noPortal=1.2; for (const a of aliados) { a.x=P.x+rnd(-40,40); a.y=P.y+rnd(-24,24); } cam.x=P.x; cam.y=P.y-26;
-  if (map.mobs.length) for (let i=0;i<20;i++) spawn(pick(map.mobs));
+  for (const o of G.tocas) { o.esp=0; for (let i=0;i<o.n;i++) nasce(o); }
   spawnLife(); mapCard=2.6; prewarm(); warm(120); UI.hud(true); UI.save();
 }
 let mapCard=0; // letreiro com o nome do lugar ao chegar
+// Cada espécie nasce no próprio território, longe do herói
+function nasce(o,T) { let x=o.x, y=o.y, bom=-1; for (let i=0;i<30&&bom<2;i++) { const a=rnd(0,TAU), q=o.r*Math.sqrt(Math.random()), X=o.x+Math.cos(a)*q, Y=o.y+Math.sin(a)*q/1.4; if (blocked(X,Y,20)||inWater(X,Y)) continue; const d=dist({x:X,y:Y},P), v=d>200?2:d/200; if (v>bom) { bom=v; x=X; y=Y; } } const m=spawn(o.m,x,y); m.toca=o; if (T) { m.T=T; m.hp=m.gh=T.hp; } return m; }
 function spawn(id, x, y, minion) {
   const T=monstro(id,S.dif), [x0,y0,x1,y1]=G.T.bounds; if (x==null) for (let i=0;i<40;i++) { x=rnd(x0+30,x1-30); y=rnd(y0+30,y1-30); if (G.T.sea&&y>seaY(G.T,x)-40) continue; if (dist({x,y},P)>230 && !(G.arena&&Math.hypot(x-G.arena.x,(y-G.arena.y)*1.3)<215) && !blocked(x,y,20)) break; }
   const m={T,x,y,hx:x,hy:y,hp:T.hp,face:1,at:rnd(.3,1),t:rnd(0,9),wait:rnd(0,3),st:{},flash:0,minion,born:.35,sk:1.6,n:0,esp:rnd(1,3),phase:0,kx:0,ky:0,sq:0,stag:0,stagCd:0,wind:0,windD:.3,poise:0,broken:0,gh:T.hp,ghT:0}; mobs.push(m); return m;
@@ -101,25 +104,25 @@ function kill(m,dx=0,dy=0,hv) {
   aoCair(m); aoMatar(m);
   const k = m.minion ? .3 : 1, gap = T.lv-S.lv, f = gap<-8?.35:gap>8?.7:1;
   gainXp(T.xp*k*f*(1+(D.b.xpP||0)/100), T.xp*.72*k*f*(1+(D.b.xpP||0)/100));
-  S.kills[T.id]=(S.kills[T.id]||0)+1; quest('kill',T.id);
-  if (!m.minion) { const L=1+D.st.luk*.006+(D.b.dropP||0)/100, dr=(kind,o)=>{ const q={x:m.x+rnd(-30,30)*T.size,y:m.y+rnd(-14,20)*T.size,kind,t:-.2,...o}; collide(q,6); drops.push(q); };
-    dr('money',{n:Math.round((4+T.lv*2.2)*rnd(.8,1.3)*(T.boss?18:1))});
+  contaMorte(T); quest('kill',T.id); rastroAlfa(m);
+  if (!m.minion) { const L=(1+D.st.luk*.006+(D.b.dropP||0)/100+grau(T.id)*.04)*(T.alfa?8:1), dr=(kind,o)=>{ const q={x:m.x+rnd(-30,30)*T.size,y:m.y+rnd(-14,20)*T.size,kind,t:-.2,...o}; collide(q,6); drops.push(q); };
+    dr('money',{n:Math.round((4+T.lv*2.2)*rnd(.8,1.3)*(T.boss?18:T.alfa?8:1)*(1+S.dif*.05)*(tenho('capacetemina')?1.6:1))});
     if (Math.random()<.42*L||T.boss) dr('junk',{id:T.id});
     if (Math.random()<.07*L) dr('use',{id:T.lv<14?'p1':T.lv<33?'p2':'p3'}); if (Math.random()<.04*L) dr('use',{id:T.lv<25?'s1':'s2'});
-    if (Math.random()<.05*L) dr('ore',{n:1}); if (T.boss) dr('ore',{n:4}); for (const it of sorteiaTesouro(T,L)) { dr('eq',{it}); }
-    const tier=T.boss?clamp((T.lv/10|0),1,4):T.lv<8?0:T.lv<17?1:T.lv<26?2:T.lv<38?3:4;
-    for (let i=0;i<(T.boss?2:1);i++) if (T.boss||Math.random()<.035*L) dr('eq',{it:randomEq(tier,sorteiaRar(T.boss))});
-    const az=S.azar[T.id]=(S.azar[T.id]||0)+1; if (Math.random()<(T.boss?.22:.022)*L||az>=azarMax(T)) { S.azar[T.id]=0; dr('card',{id:T.id}); }
+    if (Math.random()<.05*L*(tenho('capacetemina')?3:1)) dr('ore',{n:1}); if (T.boss||T.alfa) dr('ore',{n:T.boss?4:3}); for (const it of sorteiaTesouro(T,L)) { dr('eq',{it}); }
+    const tier=T.boss?clamp((T.lv/10|0),1,4):T.lv<8?0:T.lv<17?1:T.lv<27?2:T.lv<38?3:4;
+    for (let i=0;i<(T.boss?2:1);i++) if (T.boss||T.alfa||Math.random()<.03*L) dr('eq',{it:randomEq(tier,sorteiaRar(T.boss||T.alfa))});
+    const az=S.azar[T.id]=(S.azar[T.id]||0)+1; if (Math.random()<(T.boss?.18:.014)*L||az>=azarMax(T)) { S.azar[T.id]=0; dr('card',{id:T.id}); }
     if (T.boss) { S.bossT[map.id]=S.play+150; UI.toast(T.n+' foi derrotado!','gold'); SFX.up(); hitstop(.24); slowT=1.2; quake(1); flash(.8,'#fffbe6'); for (let i=0;i<5;i++) later(.08+i*.13,()=>{ const x=m.x+rnd(-50,50), y=m.y+rnd(-20,20); fx('spark',{x,y:y-30,r:rnd(50,90),n:8,col:'#ffe27a',d:.3}); fx('ring',{x,y,r:90+i*22,w:14,col:'#ffe9b8',d:.45}); quake(.25); SFX.kill(false); }); if (T.id==='algodao') { if (S.dif>=S.difMax&&S.difMax<DESP_MAX) { S.difMax=S.dif+1; UI.toast('Mundo Desperto '+S.difMax+' liberado! Veja no Mapa','gold'); } if (!S.dif) UI.ending(); } UI.save(); } }
 }
-const azarMax = T => T.boss?6:60; // depois de tantas derrotas sem a carta, ela é garantida
+const azarMax = T => T.boss?8:100; // depois de tantas derrotas sem a carta, ela é garantida
 const sorteiaRar = boss => { const r=Math.random()*100/(1+S.dif*.06)/(tenho('bolsofurado')?1.5:1); return boss ? (r<14?3:r<52?2:1) : (r<3?3:r<14?2:r<42?1:0); };
 function randomEq(t,q=0) { const s=pick(Object.keys(SLOTS)), meu=Math.random()<.7, L=POOL[s].filter(f=>s!=='arma'||!meu||CLASSES[S.cls].weap.includes(ITEMS[f+t].w)); return makeEq(pick(L)+t,undefined,q); }
-function makeEq(id, slots, q=0) { const arma=ITEMS[id].slot==='arma', r=Math.random(); return { u:++S.uid, id, r:0, s: slots??(arma ? (r<.12?3:r<.4?2:r<.85?1:0) : (r<.6?1:0)), c:[], ...(q?{q,x:sorteiaBonus(ITEMS[id].slot,ITEMS[id].t,q)}:{}) }; }
+function makeEq(id, slots, q=0) { const arma=ITEMS[id].slot==='arma', r=Math.random(); return { u:++S.uid, id, r:0, ...(S&&S.dif?{d:S.dif}:{}), s: slots??(arma ? (r<.12?3:r<.4?2:r<.85?1:0) : (r<.6?1:0)), c:[], ...(q?{q,x:sorteiaBonus(ITEMS[id].slot,ITEMS[id].t,q)}:{}) }; }
 function gainXp(x,j) {
   x=Math.round(x); j=Math.round(j); const tier=CLASSES[S.cls].tier;
-  if (S.lv<MAX_LV) { S.xp+=x; while (S.lv<MAX_LV && S.xp>=xpNeed(S.lv)) { S.xp-=xpNeed(S.lv); S.lv++; S.pts+=pointsAt(S.lv); calc(); P.hp=D.hpM; P.sp=D.spM; levelFx('Nível '+S.lv+'!'); } if (S.lv>=MAX_LV) S.xp=0; }
-  if (S.job<JOB_CAP[tier]) { S.jxp+=j; while (S.job<JOB_CAP[tier] && S.jxp>=jobNeed(tier,S.job)) { S.jxp-=jobNeed(tier,S.job); S.job++; S.spts++; levelFx('Classe '+S.job+'!',1); if (tier<2 && S.job===JOB_CHANGE[tier]) UI.toast('Você já pode evoluir! Fale com a Mestra Nogueira na vila','gold'); } if (S.job>=JOB_CAP[tier]) S.jxp=0; }
+  if (S.lv<MAX_LV) { S.xp+=x; while (S.lv<MAX_LV && S.xp>=xpNeed(S.lv)) { S.xp-=xpNeed(S.lv); S.lv++; S.pts+=pointsAt(S.lv); calc(); P.hp=D.hpM; P.sp=D.spM; levelFx('Nível '+S.lv+'!'); } if (S.lv>=MAX_LV) S.xp=0; } else ganhaLenda(x);
+  if (S.job<JOB_CAP[tier]) { S.jxp+=j; while (S.job<JOB_CAP[tier] && S.jxp>=jobNeed(tier,S.job)) { S.jxp-=jobNeed(tier,S.job); S.job++; S.spts++; levelFx('Classe '+S.job+'!',1); if (tier<2 && S.job===JOB_CHANGE[tier]) UI.toast('Você já pode evoluir! Toque em Evoluir de classe','gold'); } if (S.job>=JOB_CAP[tier]) S.jxp=0; }
   quest('job');
 }
 function levelFx(s,job) { SFX.up(); text(P.x,P.y-(job?104:86),s,job?'#9fe3ff':'#ffe27a',true); fx('pillar',{x:P.x,y:P.y,r:job?30:42,col:job?'#7fd0f5':'#ffd23e',d:.9}); fx('ring',{x:P.x,y:P.y,r:120,w:14,col:job?'#7fd0f5':'#ffe27a',d:.6}); rise(P.x,P.y,job?['#7fd0f5','#ffffff']:['#ffe27a','#ffffff','#f7a8c4'],26,28,'dot'); }
@@ -127,13 +130,15 @@ function heal(v,quiet,hab) { const o=P.hp; curou(v,o+v-D.hpM,hab); P.hp=Math.min
 function hurtP(d, src, o={}) { // o.sure: área vermelha, não dá para esquivar no atributo
   if (P.dead||P.inv>0) return; if (P.roll) { if (!P.roll.ok) { P.roll.ok=1; text(P.x,P.y-78,'Esquivou!','#bfe8ff'); } return; } const T=src.T; if (!o.sure&&P.grace>time) return; // logo depois de apanhar há um respiro, para um bando não derrubar de uma vez
   if (!o.sure) { if (Math.random()*100<D.pd) { text(P.x,P.y-78,'Esquiva perfeita!','#ffe27a'); SFX.swing('adaga',0); return; } if (!tenho('armaduralata')&&Math.random()*100 < clamp((D.flee-T.lv*1.35)*.75+6,3,75)) { text(P.x,P.y-78,'Esquivou','#bfe8ff'); return; } }
+  if (tenho('carapaca')&&espera('carap',12)) { text(P.x,P.y-78,'Crocante!','#ffe2a8',true); SFX.impact('duro',1); burst(P.x,P.y-24,'#e8b872',12,180,40); P.grace=time+.34; return; }
   if (tenho('penico')&&!o.sure&&Math.random()<.15) { text(P.x,P.y-78,'Clang!','#dfe6ec',true); SFX.impact('metal',1); P.grace=time+.34; return; }
   d=Math.max(1,Math.round(d*rnd(.9,1.1)*(1-D.def/(D.def+70+T.lv*5))*(1-clamp((D.b.res||0),0,60)/100)*(1-clamp(tesouroRes()+oficioRes(),0,55)/100)*(o.sure?(1-clamp(D.b.areaR||0,0,40)/100)*(T.boss&&T.lv>=30?1.15:1):1))); if (P.esc>0) { const q=Math.min(P.esc,o.sure&&!o.leve?Math.round(d*.6):d); P.esc-=q; d-=q; if (!d) { text(P.x,P.y-78,'Escudo','#ffe9a8'); P.grace=time+.34; apanhou(src,0); return; } } P.hp-=d; apanhou(src,d); P.grace=time+.34; P.ghT=.35; P.hurt=.26; P.sit=false;
   let dx=P.x-(o.sx??src.x), dy=P.y-(o.sy??src.y); const L=Math.hypot(dx,dy)||1, r=d/D.hpM; dx/=L; dy/=L; const k=o.leve?0:o.sure?240:60+r*260; P.kx+=dx*k; P.ky+=dy*k*.8;
   dmgNum(P.x,P.y-60,d,{col:'#ff8a7a',dx,w:r*2.4}); P.hk=clamp(.2+r*5,.2,1); fx('spark',{x:P.x-dx*6,y:P.y-26,r:15+r*95,n:7,col:'#ff6a4d',d:.18}); // golpe fraco marca pouco, golpe forte marca muito
   streaks(P.x,P.y-26,'#ffb09a',6,Math.atan2(dy-.4,dx),.8,240); quake(.1+r*1.6,dx,dy); hurtA=Math.max(hurtA,clamp(.14+r*4,0,1)); if (r>.05) hitstop(.045+Math.min(.07,r*.3)); SFX.hurt(clamp(.45+r*4,.45,1.3));
   if (!P.target && !P.solto && src.hp>0 && !P.moveKey && P.tx==null && !hold) P.target=src;
-  if (P.hp<=0) { P.hp=0; P.dead=true; largaForma(); P.calor=0; P.deadT=0; P.target=null; P.cast=null; P.sw=null; P.tx=null; P.queue=null; S.xp=Math.max(0,Math.round(S.xp-xpNeed(S.lv)*.02)); burst(P.x,P.y-20,'#ffffff',20); slowT=.7; quake(.6); UI.dead(); }
+  if (P.hp<=0&&tenho('ampulheta')&&espera('ampul',90)) { P.hp=Math.round(D.hpM*.4); P.inv=1.5; text(P.x,P.y-104,'Mais uma volta!','#ffd98a',true); fx('ring',{x:P.x,y:P.y,r:150,w:18,col:'#ffd98a',d:.5}); SFX.up(); }
+  if (P.hp<=0) { P.hp=0; P.dead=true; P.masc=0; largaForma(); P.calor=0; P.deadT=0; P.target=null; P.cast=null; P.sw=null; P.tx=null; P.queue=null; if (S.lv<MAX_LV) S.xp=Math.max(0,Math.round(S.xp-xpNeed(S.lv)*.02)); burst(P.x,P.y-20,'#ffffff',20); slowT=.7; quake(.6); UI.dead(); }
 }
 function respawn() { P.dead=false; P.buffs=[]; calc(); P.hp=D.hpM*.6; P.sp=D.spM*.4; P.inv=1; enterMap('vila'); }
 
@@ -189,20 +194,28 @@ function fire(id, m, eco) { // eco: força da repetição de graça
   UI.hud();
 }
 const POT_CD=4; // espera entre poções: beber é uma decisão, não um botão para segurar
-function usePotion(id) { if (P.dead||paused||!(S.use[id]>0)) return SFX.no(); if ((P.cds.pot||0)>0) return; const u=USE[id], k=1+(D.b.pot||0)/100; if (u.hp) { if (P.hp>=D.hpM) return UI.toast('Vida cheia'); heal(u.hp*k); rise(P.x,P.y-10,'#8ff0a0',8,16,'cruz'); } if (u.sp) { if (P.sp>=D.spM) return UI.toast('Mana cheia'); P.sp=Math.min(D.spM,P.sp+u.sp*k); text(P.x,P.y-80,'+'+Math.round(u.sp*k),'#9fd4ff'); rise(P.x,P.y-10,'#9fd4ff',8,16,'bub'); } S.use[id]--; P.cds.pot=POT_CD; if (tem('sobremesa')) { carga(2); escudo(D.hpM*.03*tem('sobremesa')); } if (tenho('caramelo')) escudo(D.hpM*.2); if (tem('dose')) { P.doseT=time+10; const c=S.bar.filter(i=>i&&P.cds[i]>0).sort((a,b)=>P.cds[b]-P.cds[a])[0]; if (c) P.cds[c]*=.5; } SFX.pick(); UI.hud(true); }
+function usePotion(id) { if (P.dead||paused||!(S.use[id]>0)) return SFX.no(); if ((P.cds.pot||0)>0) return; const u=USE[id], k=(1+(D.b.pot||0)/100)*(tenho('avental')?2:1); if (u.hp) { if (P.hp>=D.hpM) return UI.toast('Vida cheia'); heal(u.hp*k); rise(P.x,P.y-10,'#8ff0a0',8,16,'cruz'); } if (u.sp) { if (P.sp>=D.spM) return UI.toast('Mana cheia'); P.sp=Math.min(D.spM,P.sp+u.sp*k); text(P.x,P.y-80,'+'+Math.round(u.sp*k),'#9fd4ff'); rise(P.x,P.y-10,'#9fd4ff',8,16,'bub'); } S.use[id]--; P.cds.pot=POT_CD*(tenho('avental')?.5:1); if (tem('sobremesa')) { carga(2); escudo(D.hpM*.03*tem('sobremesa')); } if (tenho('caramelo')) escudo(D.hpM*.2); if (tem('dose')) { P.doseT=time+10; const c=S.bar.filter(i=>i&&P.cds[i]>0).sort((a,b)=>P.cds[b]-P.cds[a])[0]; if (c) P.cds[c]*=.5; } SFX.pick(); UI.hud(true); }
 const bestPotion = k => { const l=k==='hp'?['p3','p2','p1']:['s2','s1'], miss=k==='hp'?D.hpM-P.hp:D.spM-P.sp; return l.find(i=>S.use[i]>0&&USE[i][k]<=miss*1.15)||[...l].reverse().find(i=>S.use[i]>0); };
 
 // ----- Missões -----
 // Depois da última missão, a vila passa contratos de caça sem fim
-const missao = () => QUESTS[S.q]||S.ct;
-function novoContrato() { const ids=S.maps.flatMap(i=>[...new Set(MAPS[i].mobs)]), alto=ids.slice(-7), m=pick(S.dif?ids:alto), n=15+(Math.random()*3|0)*5; S.ct={t:`Contrato: derrote ${n} × ${MOBS[m].n}`,k:'kill',m,q:n,g:n*(300+S.dif*60),items:{ore:3+(S.dif>>1),p3:2},eqr:1}; }
-function quest(kind, id) { const q=missao(); if (!q || S.qdone) return; let v=S.qn;
-  if (q.k==='kill') { if (kind==='kill'&&id===q.m) v++; } else if (q.k==='job') v=CLASSES[S.cls].tier>0?q.q:S.job; else if (q.k==='tier') v=CLASSES[S.cls].tier; else if (q.k==='socket') v=S.inv.some(i=>i.c.length)?1:0; else if (q.k==='refine') v=Math.max(0,...S.inv.map(i=>i.r));
-  v=Math.min(v,q.q); if (v!==S.qn) { S.qn=v; UI.quest(); } if (v>=q.q) { S.qdone=true; UI.quest(); SFX.pick(); } }
-function claimQuest() { const q=missao(); if (!q||!S.qdone) return; S.money+=q.g; const got=[q.g+' avelãs']; for (const [i,n] of Object.entries(q.items||{})) { if (i==='ore') { S.ore+=n; got.push(n+' minérios'); } else { S.use[i]=(S.use[i]||0)+n; got.push(n+' '+USE[i].n); } }
+// Nas áreas paralelas, a missão da região aparece no lugar da história. As duas avançam ao mesmo tempo
+const regiao = () => { const L=map&&REGIAO[map.id]; if (!L) return null; const r=(S.reg??={})[map.id]??={i:0,n:0,ok:false}; return r.i<L.length&&(r.ok||!S.qdone)?r:null; };
+const missao = () => { const r=regiao(); return r?REGIAO[map.id][r.i]:QUESTS[S.q]||S.ct; }, feita = () => { const r=regiao(); return r?r.ok:!!S.qdone; }, feitos = () => { const r=regiao(); return r?r.n:S.qn; };
+function novoContrato() { const ids=S.maps.flatMap(i=>[...new Set(MAPS[i].mobs)]), alto=[...ids].sort((a,b)=>MOBS[b].lv-MOBS[a].lv).slice(0,8), m=pick(S.dif?ids:alto), n=30+(Math.random()*4|0)*10; S.ct={t:`Contrato: derrote ${n} × ${MOBS[m].n}`,k:'kill',m,q:n,g:n*(300+S.dif*60),items:{ore:3+(S.dif>>1),p3:2},eqr:1}; }
+function quest(kind, id) {
+  const soma=(q,n)=>kind==='kill'&&q&&id===q.m?Math.min(q.q,n+1):n; let mudou=false;
+  { const q=QUESTS[S.q]||S.ct, v=soma(q,S.qn); if (q&&!S.qdone&&v!==S.qn) { S.qn=v; mudou=true; if (v>=q.q) { S.qdone=true; SFX.pick(); } } }
+  { const L=REGIAO[map.id], r=L&&((S.reg??={})[map.id]??={i:0,n:0,ok:false}); if (r&&!r.ok&&L[r.i]) { const v=soma(L[r.i],r.n); if (v!==r.n) { r.n=v; mudou=true; if (v>=L[r.i].q) { r.ok=true; SFX.pick(); } } } }
+  if (mudou||kind!=='kill') UI.quest(); }
+// Entrega o que uma missão ou aprendizado promete e devolve a lista para mostrar
+function premia(q) { S.money+=q.g; const got=[q.g+' avelãs']; for (const [i,n] of Object.entries(q.items||{})) { if (i==='ore') { S.ore+=n; got.push(n+' minérios'); } else { S.use[i]=(S.use[i]||0)+n; got.push(n+' '+USE[i].n); } }
   if (q.eq) { S.inv.push(makeEq(q.eq,1)); got.push(ITEMS[q.eq].n); } if (q.card) { addCard(q.card); got.push('Carta '+MOBS[q.card].n); }
-  if (q.eqr) { const it=randomEq(4,Math.random()<.2?3:2); S.inv.push(it); got.push(ITEMS[it.id].n+' ('+RAR[it.q].n+')'); }
-  if (S.q<QUESTS.length) S.q++; S.qn=0; S.qdone=false; if (S.q>=QUESTS.length) novoContrato(); if (q.x) gainXp(xpNeed(S.lv)*q.x,jobNeed(CLASSES[S.cls].tier,S.job)*q.x); UI.toast('Recebeu: '+got.join(', '),'gold'); SFX.up(); quest('check'); UI.quest(); UI.hud(true); UI.save(); }
+  if (q.eqr) { const it=randomEq(q.m?faixa(MOBS[q.m].lv):4,Math.random()<.2?3:2); S.inv.push(it); got.push(ITEMS[it.id].n+' ('+RAR[it.q].n+')'); } return got; }
+function aprende(k) { const a=APRENDE[k]; if (!a||(S.apr??={})[k]) return; S.apr[k]=1; const got=premia(a); later(.8,()=>UI.toast(a.n+'! Recebeu: '+got.join(', '),'gold')); }
+function claimQuest() { const q=missao(), r=regiao(); if (!q||!feita()) return; const got=premia(q);
+  if (r) { r.i++; r.n=0; r.ok=false; } else { if (S.q<QUESTS.length) S.q++; S.qn=0; S.qdone=false; if (S.q>=QUESTS.length) novoContrato(); }
+  if (q.x) gainXp(xpNeed(Math.min(S.lv,MAX_LV-1))*q.x*(S.lv<MAX_LV?1:.3),jobNeed(CLASSES[S.cls].tier,S.job)*q.x); UI.toast('Recebeu: '+got.join(', '),'gold'); SFX.up(); UI.quest(); UI.hud(true); UI.save(); }
 function addCard(id) { S.cards[id]=(S.cards[id]||0)+1; S.found[id]=1; }
 
 // ----- Atualização -----
@@ -224,7 +237,7 @@ function update(dt) {
     if (z.V.amb && Math.random()<dt*42) z.V.amb(z); }
   updateAvisos(dt);
   for (const d of [...drops]) { d.t+=dt; const q=dist(d,P); if (d.t>.5 && q<95 && !P.dead) step(d,P.x,P.y,(140+d.t*260)*dt); if (d.t>.5 && q<22) { drops.splice(drops.indexOf(d),1); collect(d); } else if (d.t>60) drops.splice(drops.indexOf(d),1); }
-  if (map.mobs.length) { const n=mobs.filter(m=>!m.T.boss&&!m.minion).length; map.sp=(map.sp||0)-dt; if (n<20&&map.sp<=0) { map.sp=1.3; spawn(pick(map.mobs)); } if (!mobs.some(m=>m.T.boss) && S.play>=(S.bossT[map.id]||0)) { spawn(map.boss,map.bossPos.x,map.bossPos.y); UI.toast(MOBS[map.boss].n+' apareceu no mapa'); } }
+  if (map.mobs.length) { for (const o of G.tocas) { o.esp-=dt; if (o.esp<=0&&mobs.reduce((n,m)=>n+(m.toca===o),0)<o.n) { o.esp=NASCE; nasce(o); } } if (!(map.sp>1e6)&&!mobs.some(m=>m.T.boss) && S.play>=(S.bossT[map.id]||0)) { spawn(map.boss,map.bossPos.x,map.bossPos.y); UI.toast(MOBS[map.boss].n+' apareceu no mapa'); } }
   updateLife(dt); mapCard=Math.max(0,mapCard-dt);
   for (const n of npcs) { n.msgT=Math.max(0,(n.msgT||0)-dt); n.wait=(n.wait??rnd(1,6))-dt; const q=dist(n,P); if (n.wait<=0&&q<280) { n.msg=pick(n.say); n.lines=null; n.msgT=3.600; n.wait=rnd(8,16); }
     if (n.id==='ferreira') { n.busy=(n.busy||0)-dt; if (n.busy<=-.5&&q>90) { n.busy=1; later(.3,()=>{ streaks(n.x+17,n.y-16,'#ffd23e',9,-1.200,1.100,210); if (dist(n,P)<330) SFX.impact('metal',.35); }); } } }
@@ -289,7 +302,7 @@ function updateMob(m,dt) {
   if (m.gh>m.hp) { m.ghT-=dt; if (m.ghT<=0) m.gh=Math.max(m.hp,m.gh-T.hp*dt*1.2); } else m.gh=m.hp;
   if (m.kx||m.ky) { shove(m,dt); collide(m,8); }
   for (const s in m.st) { m.st[s]-=dt; if (m.st[s]<=0) delete m.st[s]; }
-  if (m.st.burn||m.st.poison||m.st.sangue) { m.dot=(m.dot||0)-dt; if (m.dot<=0) { m.dot=.8; for (const [s,k,col] of [['burn',Math.max(D.matk,D.atk)*.16*D.mal,'#ff9a5a'],['poison',Math.max(D.matk,D.atk)*.13*D.mal,'#b8e05a'],['sangue',Math.max(D.matk,D.atk)*.075*(m.sg||1)*D.mal,'#ff6a78']]) if (m.st[s]) { const d=Math.max(1,Math.round(k)); m.hp-=d; m.ghT=.2; dmgNum(m.x,m.y-mobHeight(m),d,{col,lite:1}); } if (m.hp<=0) { kill(m,m.face*-.3,0); return; } } }
+  if (m.st.burn||m.st.poison||m.st.sangue) { m.dot=(m.dot||0)-dt; if (m.dot<=0) { m.dot=.8; for (const [s,k,col] of [['burn',Math.max(D.matk,D.atk)*.16*D.mal*(tenho('molho')?2.5:1),'#ff9a5a'],['poison',Math.max(D.matk,D.atk)*.13*D.mal,'#b8e05a'],['sangue',Math.max(D.matk,D.atk)*.075*(m.sg||1)*D.mal,'#ff6a78']]) if (m.st[s]) { const d=Math.max(1,Math.round(k)); m.hp-=d; m.ghT=.2; dmgNum(m.x,m.y-mobHeight(m),d,{col,lite:1}); } if (m.hp<=0) { kill(m,m.face*-.3,0); return; } } }
   m.imune=Math.max(0,(m.imune||0)-dt); m.stunCd=Math.max(0,(m.stunCd||0)-dt); m.esp-=dt; if (T.boss&&m.angry>0) m.sk-=dt;
   if (m.dash) { const q=m.dash; q.t+=dt; const k=eOut(Math.min(1,q.t/q.d)); m.x=lerp(q.x0,q.x1,k); m.y=lerp(q.y0,q.y1,k); m.lunge=.5; if (collide(m,8)||q.t>=q.d) m.dash=null; return; }
   if (m.some>0) { m.some-=dt; if (m.some<=0&&!P.dead) { m.x=clamp(P.x-P.face*34,30,WORLD-30); m.y=P.y+2; collide(m,8); burst(m.x,m.y-20,'#cdbfff',8,90,20); m.semGolpe=false; m.wind=m.windD=.5; m.face=P.x<m.x?-1:1; } return; }
@@ -298,6 +311,8 @@ function updateMob(m,dt) {
   if (P.dead||P.inv>0&&map.id==='vila') m.angry=0;
   if (T.ag&&!P.dead&&d<(T.boss?160:125)&&S.lv<T.lv+10) m.angry=Math.max(m.angry,2.5); if (T.boss&&!P.dead&&d<170) { if (!m.angry) { m.roar=.6; SFX.roar(); quake(.3); } m.angry=6; } if (m.minion&&!P.dead) m.angry=3;
   if (m.wind>0) { m.wind-=dt*(m.st.slow?.6:1); if (Math.abs(P.x-m.x)>4) m.face=P.x<m.x?-1:1; if (m.wind<=0) { m.wind=0; if (m.semGolpe) m.semGolpe=false; else mobStrike(m); } return; }
+  if (m.toca&&!m.volta&&m.angry>0&&Math.hypot(m.x-m.toca.x,m.y-m.toca.y)>m.toca.r+430) { m.volta=1; } // longe demais de casa: desiste e volta
+  if (m.volta) { m.angry=0; m.hp=Math.min(T.hp,m.hp+T.hp*.2*dt); m.walk=true; const h=(step(m,m.hx,m.hy,v*1.5*dt),collide(m,8)); if (h) skirt2(m,{x:m.hx,y:m.hy},h,v*1.4*dt); if (Math.hypot(m.x-m.hx,m.y-m.hy)<40||(m.volta+=dt)>12) m.volta=0; return; }
   if (m.angry>0&&!P.dead) { const R=T.rg+(T.boss?14:0);
     if (T.boss) { if (m.hp<T.hp*.5&&!m.phase) { m.phase=1; m.roar=.8; SFX.roar(); quake(.5); fx('ring',{x:m.x,y:m.y,r:200,w:18,col:'#ff6a4d',d:.6}); UI.toast(T.n+' chamou reforços!'); for (let i=0;i<3;i++) spawn(T.min,m.x+rnd(-70,70),m.y+rnd(-40,60),true); }
       if (m.sk<=0) { m.sk=m.phase?3.4:4.8; m.roar=.4; CHEFE[T.id](m,m.phase>0); m.n++; return; } }
@@ -310,7 +325,7 @@ function updateMob(m,dt) {
 
 // ----- Classes, pontos e início -----
 const canEvolve = () => { const t=CLASSES[S.cls].tier; return t<2 && S.job>=JOB_CHANGE[t]; };
-function evolve(id) { const t=CLASSES[S.cls].tier; if (!canEvolve()||CLASSES[id].from!==S.cls) return; S.cls=id; S.job=1; S.jxp=0; S.spts+=2; const C=CLASSES[id];
+function evolve(id) { const t=CLASSES[S.cls].tier; if (!canEvolve()||CLASSES[id].from!==S.cls) return; S.cls=id; S.job=1; S.jxp=0; S.spts+=2; const C=CLASSES[id]; aprende('classe'+C.tier);
   // Arma do ofício novo: quem já tem uma do mesmo tipo não precisa. Fica na mão a que bate mais
   { const w=C.weap[0], velha=S.eq.arma, usa=eqItem('arma')&&C.weap.includes(ITEMS[eqItem('arma').id].w); if (!S.inv.some(i=>ITEMS[i.id].w===w&&ITEMS[i.id].t>=faixa(S.lv)-1)) { const it=makeEq(w+faixa(S.lv),1), F=()=>{ calc(); return Math.max(D.atk,D.matk); }; S.inv.push(it); const a=usa?F():0; S.eq.arma=it.u; if (usa&&F()<a) S.eq.arma=velha; UI.toast('Você ganhou: '+ITEMS[it.id].n,'blue'); } else if (!usa) S.eq.arma=S.inv.filter(i=>ITEMS[i.id].w===w).sort((a,b)=>ITEMS[b.id].t-ITEMS[a.id].t)[0].u; }
   const f=C.sk[0]; S.skills[f]=1; S.spts--; const e=S.bar.indexOf(null); if (e>=0) S.bar[e]=f; else S.bar[BARRA-1]=f; calc(); P.hp=D.hpM; P.sp=D.spM; quest('tier'); levelFx(C.n+'!'); SFX.card(); UI.hud(true); UI.save(); }
@@ -324,6 +339,8 @@ function autoStats() { const r=CLASSES[S.cls].rec;
     let to=Math.min(99,(Math.floor(S.stats[best]/5)+1)*5); while (S.stats[best]<to&&S.pts>=statCost(S.stats[best])) { S.pts-=statCost(S.stats[best]); S.stats[best]++; } }
   calc(); SFX.mile(); }
 // Salvamentos da primeira versão: campos novos e a lista de missões, que cresceu
-function atualiza(s) { if (!s.qv) { const i=QUESTS.findIndex(q=>q.o===s.q); s.q=i<0?QUESTS.length:i; s.qv=2; } s.azar=s.azar||{}; for (const k in STATS) s.stats[k]=s.stats[k]||3; if (!s.dons) { s.dons={}; if (s.lv>1) { s.livre=1; s.avisado=0; } } s.dif=s.dif||0; s.difMax=s.difMax||(s.kills.algodao?1:0);
+function atualiza(s) { if (!s.qv) { const i=QUESTS.findIndex(q=>q.o>=s.q); s.q=i<0?QUESTS.length:i; s.qv=3; }
+  if (s.qv===2) { const fora=[1,2,4,7,11], q=s.q; s.q=Math.min(QUESTS.length,q-fora.filter(i=>i<q).length); if (fora.includes(q)||QUESTS[s.q]&&s.qn>QUESTS[s.q].q) { s.qn=0; s.qdone=false; } s.qv=3; s.apr={...(q>2?{classe1:1}:{}),...(q>4?{carta:1}:{}),...(q>7?{refino:1}:{}),...(q>11?{classe2:1}:{})}; } // a segunda lista tinha missões de chegar a um nível
+  grausC=null; s.azar=s.azar||{}; for (const k in STATS) s.stats[k]=s.stats[k]||3; if (!s.dons) { s.dons={}; if (s.lv>1) { s.livre=1; s.avisado=0; } } s.dif=s.dif||0; s.difMax=s.difMax||(s.kills.algodao?1:0);
   if (!s.siner) { const au=s.bar.concat(Object.keys(s.skills)).filter(i=>i&&SK[i]&&SK[i].t==='aura'&&s.skills[i]); s.aura=au.length?au.sort((a,b)=>SK[b].max-SK[a].max)[0]:null; s.bar=s.bar.filter(i=>i&&SK[i]&&SK[i].t!=='aura').slice(0,BARRA); s.runas={}; s.siner=1; s.livre=1; } while (s.bar.length<BARRA) s.bar.push(null); return s; }
 function startGame(state) { drops=[]; aliados=[]; S=atualiza(state); if (S.q>=QUESTS.length&&!S.ct) novoContrato(); const caiu=S.hp===0; if (caiu) S.map='vila'; P={x:900,y:1000,face:1,up:false,hp:1,sp:1,gh:0,ghT:0,at:0,hurt:0,inv:0,kx:0,ky:0,gx:0,gy:0,combo:0,lastSw:-9,sw:null,cds:{},esp:{},carga:0,esc:0,buffs:[],rg:1,tx:null}; timers=[]; calc(); P.hp=caiu?D.hpM*.6:S.hp>0?Math.min(S.hp,D.hpM):D.hpM; P.sp=S.spn>0?Math.min(S.spn,D.spM):D.spM; P.gh=P.hp; enterMap(MAPS[S.map]?S.map:'vila'); quest('check'); paused=false; }

@@ -1,5 +1,5 @@
-// Um jogador mediano contra cada chefe: esquiva parte dos avisos, bebe poção e usa a barra. Mostra vitórias e tempo.
-// Uso: node tools/chefes.js [pasta do jogo] [classes separadas por vírgula] [tentativas]
+// Um jogador mediano contra cada um dos dez chefes: esquiva parte dos avisos, bebe poção e usa a barra. Mostra vitórias e tempo.
+// Uso: node tools/chefes.js [pasta do jogo] [classes separadas por vírgula] [tentativas] [mapas separados por vírgula]
 const path = require('node:path'), RAIZ = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const { comHeroi } = require(path.join(RAIZ, 'tools/carregar.js')), { PREP } = require(path.join(__dirname, 'simular.js'));
 const { no } = comHeroi({ semente: 11 }); no(PREP);
@@ -13,5 +13,6 @@ no(`function chefao(cls,mp,lv,t,sorte) {
     if (P.hp<D.hpM*.45&&!(P.cds.pot>0)) { const p=S.use.p3>0?'p3':'p2'; if (S.use[p]>0) usePotion(p); } if (P.sp<D.spM*.2&&!(P.cds.pot>0)&&S.use.s2>0) usePotion('s2');
     if (!P.cast&&!P.sw&&!P.roll&&!q) { const L=S.bar.filter(i=>i&&!(P.cds[i]>0)&&P.sp>=spCost(i,S.skills[i])&&!(SK[i].vida&&P.hp<D.hpM*.35)&&(SK[i].t!=='ally'||bando().filter(a=>a.id===i).length<1)), id=L.find(i=>SK[i].final&&pronto(i))||L.find(i=>!SK[i].final); if (id) useSkill(id); } tick(1/30); }
   return [b.hp<=0?1:0,seg,b.hp/b.T.hp]; }`);
-const CL = process.argv[3] ? process.argv[3].split(',') : no("Object.keys(CLASSES).filter(c=>CLASSES[c].tier===2)"), N = +(process.argv[4] || 6), M = [['campos', 11, 1], ['bosque', 21, 2], ['costa', 31, 3], ['ruinas', 40, 4], ['pico', 50, 4]];
+const CL = process.argv[3] ? process.argv[3].split(',') : no("Object.keys(CLASSES).filter(c=>CLASSES[c].tier===2)"), N = +(process.argv[4] || 6), M = [['campos', 11, 1], ['bosque', 21, 2], ['costa', 31, 3], ['ruinas', 40, 4], ['pico', 50, 4], ['pomar', 16, 1], ['brejo', 26, 2], ['dunas', 36, 3], ['minas', 45, 4], ['caldeira', 50, 4]];
+const SO = process.argv[5]; if (SO) M.splice(0, M.length, ...M.filter(m => SO.split(',').includes(m[0])));
 for (const c of CL) { const s = M.map(([m, lv, t]) => { let v = 0, q = 0; for (let i = 0; i < N; i++) { const [a, b] = no(`chefao('${c}','${m}',${lv},${t},.8)`); v += a; q += b; } return `${v}/${N} ${Math.round(q / N)}s`.padStart(9); }); console.log(c.padEnd(14) + s.join('  ')); }

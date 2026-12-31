@@ -235,6 +235,7 @@ function ecos(id,s,m) {
   if (s.runa&&s.runa.h2) rep(s.runa.h2,.4);
   if (id==='coluna'&&tem('coro')&&noSolo()) rep(.08*tem('coro'),.55);
   if (tem('refrao')) { P.verso=(P.verso||0)+1; if (P.verso>=4) { P.verso=0; text(P.x,P.y-92,'Refrão!','#ff8fc0',true); rep(.14*tem('refrao'),.45); } }
+  if (tenho('conchamestre')&&!((P.esp.concha||0)>time)&&s.t!=='heal') { P.esp.concha=time+8; text(P.x,P.y-104,'Repete!','#ffb08a',true); rep(.6,.35); }
   if (tenho('reloj3')&&P.turno>=5) { P.turno=0; text(P.x,P.y-104,'Tique-taque!','#ffd08a',true); rep(.5,.4); }
   if (P.sombraT>time&&tem('duplo')&&id!=='sombrio') { P.sombraT=0; ghost(P,.5,'#7a4fb0'); rep(.12*tem('duplo'),.3); } if (id==='sombrio') P.sombraT=time+6;
 }

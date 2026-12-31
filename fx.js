@@ -8,7 +8,7 @@ const calmo = !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:r
 const quake = (a,dx=0,dy=0) => { if (calmo) return; trauma=Math.min(1,trauma+a); kickX+=dx*a*16; kickY+=dy*a*16; }; // tremor, com empurrão na direção do golpe
 const flash = (a,col='#ffffff') => { if (calmo) return; if (a>flashA) { flashA=a; flashC=col; } };
 
-const mapaClaro = () => !!G&&(G.T.id==='pico'||G.T.id==='costa'); // neve e areia: os efeitos ganham um traço escuro
+const mapaClaro = () => !!G&&(G.T.id==='pico'||G.T.id==='costa'||G.T.id==='dunas'); // neve e areia: os efeitos ganham um traço escuro
 const FXU = new Set(['ring','crack','scorch','glyph','shock','puddle']); // estes ficam no chão, embaixo dos personagens
 function fx(type,o) { const L=FXU.has(type)?fxU:fxO; if (L.length<150) L.push({type,t:0,d:.3,...o}); }
 
