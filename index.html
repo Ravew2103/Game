@@ -33,7 +33,7 @@ button.go{background:var(--gold)}button.blue{background:var(--blue);color:#fff}b
 #toasts{position:absolute;z-index:5;left:50%;bottom:142px;transform:translateX(-50%);width:min(340px,86vw);display:grid;gap:4px;justify-items:center;pointer-events:none}#toasts div{background:rgba(74,47,42,.92);color:#fff;border-radius:9px;padding:4px 12px;font-size:14px;text-align:center}#toasts .gold{background:var(--gold);color:var(--ink)}#toasts .blue{background:var(--blue)}
 .janela #toasts{bottom:auto;top:10px}
 #rola{right:8px;bottom:128px;width:66px;height:66px;border-radius:50%;padding:0;font-size:13px;overflow:hidden;background:rgba(255,253,249,.94)}#rola s{position:absolute;inset:0;background:rgba(40,22,30,.5);transform-origin:50% 100%;transform:scaleY(0)}#rola b{position:relative}
-@media(max-height:500px){#side{top:120px;right:84px;grid-template-columns:1fr 1fr}#side button{width:60px}#rola{bottom:12px}}
+@media(max-height:500px){#side{top:120px;right:84px;grid-template-columns:repeat(3,1fr)}#side button{width:60px}#rola{bottom:12px}}
 #win{position:absolute;inset:0;background:rgba(50,30,40,.42);display:grid;place-items:end center}#win>div{width:min(620px,100%);max-height:88%;display:flex;flex-direction:column;background:var(--pane);border:3px solid var(--ink);border-bottom:0;border-radius:18px 18px 0 0;overflow:hidden}
 @media(min-width:660px) and (min-height:560px){#win{place-items:center}#win>div{border-bottom:3px solid var(--ink);border-radius:18px}}
 #win header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--blue);color:#fff;padding:6px 8px 6px 16px}#win header h2{font-size:22px}#win header button{color:var(--ink);min-width:44px}#body{overflow-y:auto;padding:14px 16px 22px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -56,7 +56,7 @@ button.go{background:var(--gold)}button.blue{background:var(--blue);color:#fff}b
 <button id="me" data-win="heroi" aria-label="Abrir ficha do herói"><img id="face" alt=""><div><b id="who"></b><span id="lvl"></span></div><div><span class="b"><i id="hpb"></i><u id="hpt"></u></span><span class="b sp"><i id="spb"></i><u id="spt"></u></span></div><div id="xp"><span class="b"><i id="xpb"></i></span><span class="b"><i id="jxb"></i></span></div><span class="pt" id="ptdot" hidden>+</span></button>
 <button id="quest"></button>
 <button id="mini" data-win="mapa" aria-label="Abrir mapa"><canvas id="mm" width="176" height="176"></canvas><span id="mapn"></span></button>
-<div id="side"><button id="auto" aria-pressed="false">Auto</button><button id="sit">Sentar</button></div>
+<div id="side"><button id="auto" aria-pressed="false">Auto</button><button id="sit">Sentar</button><button id="viaja" data-win="mapa" aria-label="Viajar para outra zona">Viajar</button></div>
 <button id="rola" aria-label="Esquivar"><s id="rolaT"></s><b>Esquivar</b></button>
 <div id="boss" hidden><span id="bossn"></span><span class="b"><i id="bossb"></i></span></div>
 <div id="dock"><div id="bar"></div><div id="menu"><button data-win="heroi" id="m1">Herói</button><button data-win="skills" id="m2">Skills</button><button data-win="bolsa">Bolsa</button><button data-win="cartas">Cartas</button><button data-win="ajustes">Menu</button></div></div>

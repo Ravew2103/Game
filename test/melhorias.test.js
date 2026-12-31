@@ -88,3 +88,8 @@ test('uma aba antiga não apaga o progresso mais novo de outra', () => {
   const s = JSON.parse(a.dados.get('avela_0')); a.dados.set('avela_0', JSON.stringify({ ...s, aba: 'outra', t: s.t + 9e6, money: 9999 }));
   a.no('UI.save(true)'); assert.equal(JSON.parse(a.dados.get('avela_0')).money, 9999);
 });
+test('o teleporte leva a qualquer zona, menos no meio de uma luta', () => {
+  const { no } = comHeroi();
+  for (const m of no('Object.keys(MAPS)')) { no(`mobs=[]; ACT.go('${m}')`); assert.equal(no('S.map'), m); }
+  no("mobs=[]; ACT.go('campos'); mobs=[]; const x=spawn('nabo',P.x+40,P.y); x.angry=5; ACT.go('vila')"); assert.equal(no('S.map'), 'campos');
+});

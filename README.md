@@ -22,7 +22,8 @@ de build. As fontes vêm do Google Fonts; sem internet, o jogo usa as do sistema
 - **Nove atributos**, com marcos de 5 em 5 e de 10 em 10. Com 30 pontos em um deles,
   você escolhe um dom entre dois; até três ficam ligados. A ficha explica cada número
   e mostra de onde ele vem.
-- **Seis mapas**: a vila e cinco áreas de caça, cada uma com um chefe.
+- **Seis mapas**: a vila e cinco áreas de caça, cada uma com um chefe. O botão
+  Viajar teletransporta de graça para qualquer zona, menos no meio de uma luta.
 - **20 monstros**, cada um com a própria carta, e seis combos de cartas.
 - **216 equipamentos** em oito partes do corpo: 45 itens únicos que mudam regras, sete
   conjuntos de três peças e várias linhas por faixa de nível, com quatro raridades,
@@ -31,7 +32,7 @@ de build. As fontes vêm do Google Fonts; sem internet, o jogo usa as do sistema
   cair. Cada chefe tem os próprios golpes, e várias espécies têm um truque.
 - **24 missões** em sequência e, depois delas, contratos de caça sem fim.
 - **Mundo Desperto**: vencer o Dragão Algodão libera até 30 níveis de desafio, com
-  todos os mapas mais fortes e uma regra extra em cada um. Fica na janela Mapa.
+  todos os mapas mais fortes e uma regra extra em cada um. Fica na janela Viajar.
 
 ## Controles
 
