@@ -13,7 +13,7 @@ function montar(cls, op={}) {
   if (op.sem) for (const i of t2.concat(t1)) if (SK[i].t==='pas'&&SK[i].d&&S.skills[i]) { S.spts+=S.skills[i]; delete S.skills[i]; }
   t2.filter(at).forEach(i=>sobe(i,10)); t1.forEach(i=>sobe(i,5)); t2.forEach(i=>sobe(i,10)); 
   const todas=[...t2,...t1].filter(i=>at(i)&&S.skills[i]&&SK[i].t!=='heal');
-  S.bar=todas.slice(0,novo?4:5); while (S.bar.length<(novo?4:5)) S.bar.push(null);
+  S.bar=todas.slice(0,5); while (S.bar.length<5) S.bar.push(null);
   if (novo) { S.aura=t2.concat(t1).find(i=>SK[i].t==='aura'&&S.skills[i])||null; S.runas={}; if (!op.sem) for (const i of S.bar) if (i&&RUNAS[i]) S.runas[i]=op.runa??0; }
   S.auto=false; P.buffs=[]; calc(); P.hp=D.hpM; P.sp=D.spM;
 }

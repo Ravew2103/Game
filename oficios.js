@@ -1,6 +1,6 @@
 // ===== Classes novas: duas de 1ª evolução e nove finais, cada uma com um jeito de lutar que as outras não têm =====
-Object.assign(NOME_TAG, { ajudante:'Ajudantes', armadilha:'Armadilhas', tempo:'Tempo guardado', dado:'Dado', dor:'Custo em vida', apanhar:'Apanhar', comida:'Pratos' });
-Object.assign(COR_MAL, { tempo:'#c9a2ff', ajudante:'#ffd08a', armadilha:'#d9b98a' });
+Object.assign(NOME_TAG, { ajudante:'Ajudantes', armadilha:'Armadilhas', tempo:'Tempo guardado', dado:'Dado', dor:'Custo em vida', calor:'Calor', forma:'Formas', apanhar:'Apanhar', comida:'Pratos' });
+Object.assign(COR_MAL, { tempo:'#c9a2ff', ajudante:'#ffd08a', armadilha:'#d9b98a', calor:'#ff8a3a', forma:'#ffb070' });
 STATUS.tempo='tempo guardado';
 const classe = (id,o,sks) => { CLASSES[id]={ tier:2, ...o, sk:sks }; if (CLASSES[id].tier===2) sks.forEach(i=>SK[i].max=10); };
 // t 'ally': ajudante que luta por você (vis: qual bicho, seg: anda junto, cad: segundos entre ataques, tiro: ataca de longe)
@@ -80,21 +80,49 @@ classe('penitente',{ n:'Penitente', from:'devoto', weap:['maca','lanca'], hp:1.8
   pas('estigma','Estigma',{ d:l=>`Pagar vida marca todos em volta por ${p1(1.5+l)}s. Você rouba +${p1(.8*l)}% de vida de marcados`, usa:['dor','marca'], cria:['marca','cura'] }),
   pas('perdao','Perdão',{ d:l=>`Derrubar um inimigo cura ${p1(1.2*l)}% da vida e adianta as recargas em ${p1(.15*l)}s`, cria:['cura'] }),
   sk('absolvicao','Absolvição','nova',{ m:320,ml:80,r:170,el:'sagrado',sp:0,cd:10,final:1,gasta:'carga',porG:.4,curac:3.5 }) ]);
+classe('ferreiro',{ n:'Ferreiro de Brasa', from:'artesao', weap:['maca','frigideira'], hp:1.75, sp:1.1, col:['#3a3f52','#ff8a3a'], hat:'none', rec:{str:5,vit:3,luk:2}, d:'Bate no monstro como quem bate em ferro: quente, várias vezes e no lugar certo.' },[
+  sk('ferroquente','Ferro em Brasa','hit',{m:290,ml:48,el:'fogo',sp:13,cd:1.8,st:['burn',40,4],calor:16}), sk('fole','Golpe de Fole','nova',{m:270,ml:46,r:135,el:'fogo',sp:20,cd:4.5,calor:26}),
+  sk('fornalha','Fornalha','aura',{b:{atkP:5,e_fogo:3,hpP:1}}), sk('braco','Braço de Ferreiro','pas',{b:{atkP:3,hpP:3,critD:3}}),
+  pas('fusao','Ponto de Fusão',{ d:l=>`Com 60 de Calor ou mais: +${p1(3.5*l)}% de dano e ${p1(2*l)}% de chance de crítico`, usa:['calor'] }),
+  pas('tempera','Têmpera',{ d:l=>`Superaquecer ou gastar o Calor dá um escudo de ${p1(2.2*l)}% da vida`, usa:['calor'], cria:['escudo'] }),
+  pas('fagulha','Fagulhas',{ d:l=>`Críticos lançam fagulhas em outro inimigo por perto: ${p1(14*l)}% de Fogo, e dão 1 de Calor`, usa:['critico'], cria:['calor'] }),
+  sk('obraprima','Obra-prima','area',{ m:300,ml:76,r:150,el:'fogo',sp:32,cd:9,final:1,gasta:'calor',porG:.014,st:['stun',50,1.5] }) ]);
+classe('metamorfo',{ n:'Metamorfo', from:'andarilho', weap:['cajado'], hp:1.6, sp:1.5, col:['#e07a3a','#8fd0b0'], hat:'none', rec:{int:5,agi:3,vit:2}, d:'Se os bichos não vêm, ele vira um.' },[
+  sk('viraraposa','Pele de Raposa','nova',{m:230,ml:38,r:115,mag:1,el:'vento',sp:18,cd:5,forma:'raposa'}), sk('viracasco','Pele de Tartaruga','nova',{m:260,ml:43,r:140,mag:1,el:'terra',sp:24,cd:7,forma:'casco',esc:4,st:['slow',70,3]}),
+  sk('selvagem','Sangue Selvagem','aura',{b:{matkP:5,aspdP:3,hpP:2}}), sk('courovivo','Couro Vivo','pas',{b:{matkP:3,hpP:3,agi:1}}),
+  pas('trocapele','Troca de Pele',{ d:l=>`Passar de uma forma direto para outra cura ${p1(1*l)}% da vida e dá +${p1(4*l)}% de dano por 6s`, usa:['forma'], cria:['cura'] }),
+  pas('garras','Garras de Verdade',{ d:l=>`Em forma de bicho, seus ataques básicos causam +${p1(9*l)}% de dano`, usa:['forma','basico'] }),
+  pas('memoria','Memória do Corpo',{ d:l=>`Você guarda ${p1(8*l)}% dos bônus da forma anterior enquanto usa a nova`, usa:['forma'] }),
+  sk('viradragao','Sonho de Dragão','nova',{ m:260,ml:62,r:175,mag:1,sp:40,cd:12,final:1,gasta:'carga',porG:.3,forma:'algodao' }) ]);
+// Formas do Metamorfo: bônus enquanto dura. O ataque básico vira mordida, de perto
+const FORMAS = {
+  raposa:{n:'Raposa',d:14,tam:.95,b:{aspdP:35,spd:18,crit:10},tx:'ataca 35% mais rápido, anda 18% mais rápido e a mordida pode sangrar'},
+  casco:{n:'Tartaruga',d:14,tam:.42,b:{defP:40,res:14,matkP:12},tx:'defesa +40%, 14% menos dano, e cada ataque acerta também quem está em volta'},
+  algodao:{n:'Dragão',d:9,tam:.4,b:{matkP:25,aspdP:20,res:8,spd:10},tx:'ataque mágico +25%, e cada mordida explode em área'} };
+Object.values(FORMAS).forEach((f,i)=>{ f.T={...MOBS[Object.keys(FORMAS)[i]],boss:0,size:f.tam}; });
+function viraForma(k) { const F=FORMAS[k], v=P.forma; if (v&&v.id!==k) { P.memo=v.id; carga(); if (tem('trocapele')) { heal(D.hpM*.01*tem('trocapele')); P.trocaT=time+6; } } else if (!v) P.memo=null; P.forma={id:k,t:F.d}; puffs(P.x,P.y-20,14,34,'#ffffff',110); fx('ring',{x:P.x,y:P.y,r:70,w:12,col:F.T.boss?'#fff':elCol(F.T.el),d:.35}); calc(); }
+function largaForma() { if (!P||!P.forma) return; P.forma=null; P.memo=null; puffs(P.x,P.y-20,10,28,'#ffffff',80); calc(); }
+function bonusForma() { if (!P||!P.forma||S.cls!=='metamorfo') return []; const L=[[FORMAS[P.forma.id].b,1,'Forma de '+FORMAS[P.forma.id].n]]; if (P.memo&&tem('memoria')) L.push([FORMAS[P.memo].b,.08*tem('memoria'),'Memória do Corpo']); return L; }
+// Calor do Ferreiro: sobe com habilidades e golpes fortes, esfria parado. Em 100, explode
+function esquenta(v) { if (S.cls!=='ferreiro') return; P.calor=Math.min(100,(P.calor||0)+v); P.calorT=time+2.5; if (P.calor<100) return; P.calor=0; const c=D.hpM*.06; P.hp=Math.max(1,P.hp-c); text(P.x,P.y-104,'Superaqueceu!','#ff8a3a',true); boom(P.x,P.y,150,'#ff7a2e'); quake(.5); SFX.slam(); if (tem('tempera')) escudo(D.hpM*.022*tem('tempera')); later(.05,()=>mobs.filter(q=>q.hp>0&&dist(q,P)<160).forEach(q=>bate(q,2.6,'fogo',{kb:150}))); }
 // Armas novas também servem a quem já existia
 CLASSES.guarda.weap.push('lanca'); CLASSES.solar.weap.push('lanca'); CLASSES.gatuno.weap.push('baralho'); CLASSES.aprendiz.weap.push('frigideira');
 
-const cria2 = { torreta:'ajudante',joana:'ajudante',bobina:'ajudante',raposinha:'ajudante',golem:'ajudante',lencois:'ajudante',adeus:'ajudante',mola:'armadilha',flagelo:'dor',cilicio:'dor',baralhada:'dado',roleta:'dado',ponteiro:'tempo',areia:'tempo',pasada:'carga',investe:'escudo',casca:'escudo' };
+const cria2 = { torreta:'ajudante',joana:'ajudante',bobina:'ajudante',raposinha:'ajudante',golem:'ajudante',lencois:'ajudante',adeus:'ajudante',mola:'armadilha',flagelo:'dor',cilicio:'dor',baralhada:'dado',roleta:'dado',ponteiro:'tempo',areia:'tempo',pasada:'carga',investe:'escudo',casca:'escudo',ferroquente:'calor',fole:'calor',viraraposa:'forma',viracasco:'forma',viradragao:'forma' };
 for (const [i,t] of Object.entries(cria2)) SK[i].cria=[...(SK[i].cria||[]),t];
-for (const i of ['baralhada','roleta','flagelo','cilicio']) SK[i].cria.push('carga'); for (const i of ['raposinha','golem']) SK[i].cria.push('carga');
+for (const i of ['baralhada','roleta','flagelo','cilicio']) SK[i].cria.push('carga'); for (const i of ['raposinha','golem','viraraposa','viracasco']) SK[i].cria.push('carga'); SK.viraraposa.cria.push('sangue');
 SK.espinhada.usa=['apanhar']; SK.casca.da=1; for (const i of ['casca','pasada','flambar']) SK[i].cria=[...new Set([...(SK[i].cria||[]),...(i==='flambar'?[]:['carga'])])];
-Object.assign(CARGAS, { cozinheiro:['Ingrediente','Ingredientes','#ff9a5a'], domador:['Instinto','Instintos','#ffd08a'], coveiro:['Alma','Almas','#a8f0d0'], espinheiro:['Espinho','Espinhos','#b8e05a'], apostador:['Ficha','Fichas','#f0c85a'], penitente:['Dor','Dores','#ff6a78'] });
+Object.assign(CARGAS, { cozinheiro:['Ingrediente','Ingredientes','#ff9a5a'], domador:['Instinto','Instintos','#ffd08a'], coveiro:['Alma','Almas','#a8f0d0'], espinheiro:['Espinho','Espinhos','#b8e05a'], apostador:['Ficha','Fichas','#f0c85a'], penitente:['Dor','Dores','#ff6a78'], metamorfo:['Garra','Garras','#ffb070'] });
 Object.assign(MECANICA, {
+  ferreiro:'Golpes juntam Calor, e quanto mais quente, mais forte você bate. Em 100, você explode e se queima. Gaste antes com a Obra-prima.', metamorfo:'Vire raposa para atacar rápido e tartaruga para aguentar. Trocar de pele junta Garras, e o Sonho de Dragão gasta todas.',
   engenhoqueiro:'Espalhe engenhocas pelo campo. A Sobrecarga faz todas dispararem de uma vez.', cozinheiro:'O terceiro golpe e cada inimigo derrubado dão Ingredientes. O Banquete gasta todos e cura você.',
   domador:'Chame bichos: se houver vaga, até dois iguais lutam juntos. A cada 4 ataques, eles juntam 1 Instinto para o Estouro da Manada.', coveiro:'Quem cai, e a Pá de Cal, deixam Almas. O Último Adeus gasta todas e levanta lençóis.',
   espinheiro:'Aguente no meio do bando. Cada golpe que você recebe vira um Espinho para a explosão.', cronomante:'Parte do seu dano fica guardada no alvo por 4s e cai de novo. A Meia-Noite cobra tudo na hora, com +60%.',
   armadilheiro:'Arme o chão, puxe o bando e detone tudo com a Reação em Cadeia.', apostador:'Cada habilidade rola um dado, de 65% a 180% da força. Tirar 5 ou 6 dá Fichas para o Tudo ou Nada.',
   penitente:'Suas habilidades custam vida, não mana. A Dor acumulada vira Absolvição, que cura.' });
 Object.assign(RUNAS, {
+  ferroquente:[['Ferro Branco',{mm:1.35,cdx:1.3}],['Marcado a Ferro',{marca:5}]], fole:[['Fole Duplo',{cdx:.6,mm:.75}],['Bafo Longo',{rx:1.35}]],
+  viraraposa:[['Raposa Rubra',{sangue:2}],['Raposa do Vento',{rx:1.4,st:['slow',60,2.5]}]], viracasco:[['Casco de Pedra',{esc:6}],['Casco Giratório',{h2:.5}]],
   martelada:[['Martelada Tonta',{st:['stun',38,1.2],mm:.9}],['Prego Fundo',{vs:['stun',1.6]}]], torreta:[['Bule Fervente',{el:'fogo',st:['burn',30,4]}],['Bico Duplo',{cadx:.6,mm:.72}]],
   assobio:[['Assobio Agudo',{marca:5}],['Assobio Duplo',{h:1,mm:.62}]], joana:[['Joaninha Teimosa',{durx:1.8}],['Joaninha Brava',{cadx:.7,mm:.9}]],
   broca:[['Broca de Diamante',{sangue:1}],['Broca Quente',{el:'fogo',st:['burn',35,4]}]], bobina:[['Bobina Larga',{rx:1.4}],['Bobina Gelada',{el:'agua',st:['slow',60,3]}]],
@@ -106,7 +134,6 @@ Object.assign(RUNAS, {
   mola:[['Mola Dupla',{cdx:.6,mm:.75}],['Mola Tensa',{mm:1.35,cdx:1.2}]], rede:[['Rede Farpada',{sangue:2}],['Rede Larga',{rx:1.4}]],
   baralhada:[['Cartas Marcadas',{marca:5}],['Mão Cheia',{h:2,mm:.78}]], roleta:[['Roleta Rápida',{cdx:.6,mm:.8}],['Roleta Russa',{crit:25}]],
   flagelo:[['Flagelo Rubro',{sangue:1}],['Flagelo Sedento',{leech:5}]], cilicio:[['Círculo Aberto',{rx:1.3}],['Círculo Cruel',{vs:['marca',1.45]}]] });
-for (const [k,l] of Object.entries({ engren:'linha oficio sobrecarga', broca:'broca', raio:'bobina', plano:'prancheta', chavei:'calibre ajuste', bule:'torreta', joan:'joana', tigela:'caldo', cloche:'banquete receita', rapos:'raposinha', golen:'golem', pa:'pasada', lapid:'adeus velorio terrafofa', redinha:'rede', fichas:'tudounada dobra', gota:'lubrif oleo', reacao:'sucata cadeia', panela:'flambar', nota:'cheiro', tonico:'paladar sobremesa', eco:'pitada', pele:'completa manada', laco:'lacofera', vigor:'lealdade', brado:'matilha lider', coruja:'faro', osso:'osso', passo:'trilha', alma:'lencois assombra', floco:'luto', zona:'cova', escudo:'investe avental', bronze:'muralha', espinho:'espinhos espinhada', pele2:'', couro:'casca pesoarm teimosia', tonto:'raiz', pesado:'martelada', relogio:'ponteiro meianoite rotina rebobinar', ampulheta:'areia pressa juros contagem', dente:'mola isca dentes', manto:'camufla', olho:'espreita', marcado:'terreno', carta:'baralhada ases', dado:'roleta viciado', estrela:'sortudo', gotas:'flagelo martirio', furia:'cilicio', graca:'absolvicao perdao', jura:'voto', mao:'calo tratador', cruz:'consolo', letal:'estigma', asa:'assobio', couro2:'' })) for (const id of l.split(' ')) if (id) SK[id].ic=k;
 
 // ===== Ajudantes e armadilhas =====
 let aliados=[];
@@ -154,6 +181,7 @@ function oficioForca(m,o,el) { let k=1; const st=m.st, s=o.s||{};
   if (o.al) { k*=D.ajud*(1+.07*tem('lider')); if (P.ordemT>time) k*=1+P.ordemK; }
   if (tem('completa')) { const n=new Set(bando().filter(a=>!FIXOS[a.trat]).map(a=>a.s.vis)).size; if (n>1) k*=1+.03*tem('completa')*(n-1); }
   if (P.carga>0&&tem('pitada')&&(st.burn>0||st.slow>0)) k*=1+.018*P.carga*tem('pitada');
+  if (S.cls==='ferreiro') { if (o.basico) k*=1+(P.calor||0)*.003; if ((P.calor||0)>=60) k*=1+.035*tem('fusao'); } if (P.trocaT>time) k*=1+.04*tem('trocapele'); if (o.basico&&P.forma) k*=1+.09*tem('garras');
   if (P.pratoT>time) k*=1+.06*tem('receita'); if (st.slow>0) k*=1+.04*tem('assombra'); if (o.trap) { k*=D.zona; if (st.slow>0) k*=1+.08*tem('dentes'); }
   if (tem('pesoarm')) k*=1+D.def*.00045*tem('pesoarm'); if (tem('teimosia')&&P.parado>1) k*=1+.05*tem('teimosia');
   if (!o.trap&&!o.mag&&tem('terreno')) k*=1+.025*tem('terreno')*armas0().length; return k; }
@@ -162,6 +190,8 @@ function oficioAcertar(m,o,el,crit,d) { const s=o.s||{};
     if (tem('lealdade')&&P.hp<D.hpM*.6&&espera('leal',.3)) heal(D.hpM*.0025*tem('lealdade'),true); if (S.cls==='domador'&&!o.fixo) { P.inst=(P.inst||0)+1; if (P.inst>=4) { P.inst=0; carga(); } } return 0; }
   if (S.cls==='cronomante'&&m.hp>0) { if (s.gasta==='divida') cobra(m,1+s.porG); else { m.div=(m.div||0)+d*(.25+.04*tem('juros')); if (!(m.divT>0)) m.divT=4; } }
   if (S.cls==='cozinheiro'&&o.basico&&o.heavy) carga();
+  if (S.cls==='ferreiro') { if (o.basico) esquenta(o.heavy?7:3); if (crit&&tem('fagulha')&&espera('fag',.25)) { const q=vizinhos(m,170)[0]; esquenta(1); if (q) { fx('zap',{x0:m.x,y0:m.y-20,x:q.x,y:q.y-18,n:5,amp:8,col:'#ffb04a',d:.18}); bate(q,.14*tem('fagulha'),'fogo'); } } }
+  if (P.forma&&o.basico) { if (o.heavy) carga(); const f=P.forma.id; if (f==='raposa') { if (Math.random()<.3) sangra(m); } else { const r=f==='casco'?80:105; fx('ring',{x:m.x,y:m.y,r,w:8,col:f==='casco'?'#c9a45a':'#ffb0dc',d:.25}); vizinhos(m,r).forEach(q=>bate(q,o.mult*(f==='casco'?.45:.65),f==='casco'?'terra':'neutro')); } }
   if (s.id&&!o.basico&&tem('osso')&&!o.quiet&&espera('osso',.5)) { P.ordemT=time+3; P.ordemK=.04*tem('osso'); ordem(); }
   return m.st.marca>0?.8*tem('estigma'):0; }
 function oficioMatar(m) { if (S.cls==='cozinheiro'||S.cls==='coveiro') carga(); if (tem('perdao')) { heal(D.hpM*.012*tem('perdao'),true); adianta(.15*tem('perdao')); }
@@ -170,16 +200,16 @@ function oficioUsar(id,s) { let k=1;
   if (s.vida) { const v=Math.min(P.hp-1,D.hpM*s.vida/100); P.hp-=v; P.gh=P.hp; carga(); text(P.x,P.y-78,'-'+Math.round(v),'#ff8a94'); if (tem('martirio')) escudo(v*.06*tem('martirio')/D.esc); if (tem('estigma')) mobs.filter(q=>q.hp>0&&dist(q,P)<170).forEach(q=>marca(q,1.5+tem('estigma'))); }
   if (s.esc) escudo(D.hpM*s.esc/100); if (s.da) carga(); if (S.cls==='apostador'&&s.t!=='heal') k*=rolaDado();
   if (tem('receita')&&(id==='flambar'||id==='caldo')) { const q=id==='flambar'?'caldo':'flambar'; if ((P.usou||{})[q]>time-5) { P.pratoT=time+8; text(P.x,P.y-104,'Prato do Dia!','#ffb04a',true); rise(P.x,P.y-10,'#ffd08a',10,20,'cruz'); } }
-  (P.usou??={})[id]=time;
+  (P.usou??={})[id]=time; if (s.forma) viraForma(s.forma); if (s.gasta==='calor') { const c=P.calor||0; k*=1+s.porG*c; P.calor=0; if (c>=1) text(P.x,P.y-92,`${Math.round(c)} de Calor!`,'#ff8a3a',true); if (c>=20&&tem('tempera')) escudo(D.hpM*.022*tem('tempera')); } else if (s.calor) { k*=1+(P.calor||0)*.003; esquenta(s.calor); }
   if (s.gasta==='ajudantes') { const L=bando(); k*=1+s.porG*L.length; L.forEach((a,i)=>{ for (let j=0;j<3;j++) later(.12+j*.16+i*.05,()=>{ const m=P.target&&P.target.hp>0?P.target:nearest(300,false,a); if (m&&aliados.includes(a)) atacaAl(a,m); }); }); }
   if (s.gasta==='armadilhas') { const L=armas0(); k*=1+s.porG*L.length; L.forEach((a,i)=>later(.08+i*.12,()=>dispara(a,1.35))); }
   if (id==='adeus') { const n=Math.ceil((P.cargaUsada||0)/2), l=S.skills.lencois||1, L=SK.lencois; for (let i=0;i<n;i++) later(.15+i*.1,()=>chama('lencois',L,{mult:skMult(L,l),s:L,mag:1,el:'sombra',lv:l},null,{fora:1,d:8})); }
   if (s.curac) heal(D.hpM*s.curac*(P.cargaUsada||0)/100,false,true); return k; }
 function oficioApanhar(src,d) { if (S.cls==='espinheiro'&&espera('esp',.4)) carga(); const col='#b8e05a';
   if (S.aura==='muralha'&&tem('muralha')&&src.hp>0) bate(src,.9,'terra',{kb:60}); if (tem('espinhos')&&espera('espin',.3)) { fx('ring',{x:P.x,y:P.y,r:110,w:10,col,d:.3}); spikes(P.x,P.y,40,6,col,22); mobs.filter(q=>q.hp>0&&dist(q,P)<115).forEach(q=>bate(q,.3*tem('espinhos'),'terra')); } }
-function oficioTempo(dt) { P.parado=P.walk||P.roll?0:(P.parado||0)+dt; updateAliados(dt); for (const m of [...mobs]) if (m.div>0&&(m.divT-=dt)<=0) cobra(m); if (P.pratoT>time&&!P.dead) P.hp=Math.min(D.hpM,P.hp+D.hpM*.005*tem('receita')*dt); }
+function oficioTempo(dt) { if (P.forma&&((P.forma.t-=dt)<=0||S.cls!=='metamorfo')) largaForma(); if (P.calor>0&&!(P.calorT>time)) P.calor=Math.max(0,P.calor-9*dt); P.parado=P.walk||P.roll?0:(P.parado||0)+dt; updateAliados(dt); for (const m of [...mobs]) if (m.div>0&&(m.divT-=dt)<=0) cobra(m); if (P.pratoT>time&&!P.dead) P.hp=Math.min(D.hpM,P.hp+D.hpM*.005*tem('receita')*dt); }
 const oficioRes = () => (S.cls==='coveiro'?1*tem('velorio')*(P.carga||0):0)+(tem('teimosia')&&P.parado>1?3*tem('teimosia'):0);
-function oficioPronto(id) { const g=SK[id].gasta; return g==='ajudantes'?bando().length>=2:g==='armadilhas'?armas0().length>=2:g==='divida'?!!P.target&&P.target.div>D.matk*1.5:null; }
+function oficioPronto(id) { const g=SK[id].gasta; return g==='calor'?(P.calor||0)>=65: g==='ajudantes'?bando().length>=2:g==='armadilhas'?armas0().length>=2:g==='divida'?!!P.target&&P.target.div>D.matk*1.5:null; }
 // Desenho antigo; a página em pixel art troca por modelos
 function drawAliado(c,a) { if (a.trap) return; c.save(); c.globalAlpha=a.d-a.t<2&&Math.sin(time*20)>0?.5:1; c.translate(a.x,a.y); c.scale(.72,.72); c.translate(-a.x,-a.y); drawMob(c,{...a,T:{...a.T,size:1},t:a.t,walk:a.walk,flash:0}); c.restore(); }
 function drawArmadilha(c,a) { const p=a.t>.35, r=17; c.globalAlpha=.3; ell(c,a.x,a.y,a.r*.45,a.r*.32,'#e8b04a',null); c.globalAlpha=1; ell(c,a.x,a.y,r,r*.66,'#6b4a2a','#2a1a1a'); ell(c,a.x,a.y,r*.55,r*.36,'#3a2a20',null); for (let i=0;i<8;i++) { const t=i*TAU/8, x=a.x+Math.cos(t)*r*.9, y=a.y+Math.sin(t)*r*.6; poly(c,[[x-3,y+1],[x,y-(p?9:4)],[x+3,y+1]],'#e6edf2','#2a1a1a'); } if (p&&Math.sin(time*6)>.3) dot(c,a.x,a.y,3,'#ff5a45'); }

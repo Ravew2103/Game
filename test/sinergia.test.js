@@ -49,7 +49,11 @@ test('variação só vale no nível 2 e muda a habilidade', () => {
 test('salvamento antigo: o buff sai da barra e vira aura, e a primeira redistribuição é de graça', () => {
   const { no } = comHeroi();
   const r = no("(()=>{ const s=newState('A',{}); delete s.siner; delete s.runas; delete s.aura; s.cls='urso'; s.skills={golpe:3,brado:2,furia:4,sangra:3,terremoto:1}; s.bar=['golpe','furia','sangra','brado','terremoto']; atualiza(s); return [s.aura,s.bar,s.livre]; })()");
-  assert.deepEqual(r, ['furia', ['golpe', 'sangra', 'terremoto', null], 1]);
+  assert.deepEqual(r, ['furia', ['golpe', 'sangra', 'terremoto', null, null], 1]);
+});
+test('salvamento de quando a barra tinha quatro espaços ganha o quinto sem perder nada', () => {
+  const { no } = comHeroi();
+  assert.deepEqual(no("(()=>{ const s=newState('A',{}); s.cls='urso'; s.skills={golpe:3,sangra:3,terremoto:1}; s.bar=['golpe',null,'sangra','terremoto']; atualiza(s); return s.bar; })()"), ['golpe', null, 'sangra', 'terremoto', null]);
 });
 test('ecos não se repetem sem fim', () => {
   const { no } = novo('trovador', "S.skills={acorde:5,refrao:5,compasso:5}; S.runas={};");

@@ -46,7 +46,7 @@ const PLACE = { vila:[['arvore',1,18,74,.42],['casa',0,56,84,.46]], campos:[['ar
 function icon(kind, id, extra) {
   const key = kind+id+(extra||''); if (iconCache[key]) return iconCache[key];
   const S=112, cv=mk(S,S), c=cv.getContext('2d'); c.scale(S/96,S/96); LW=2.2; const fit=(w,h,ox,oy,k,f,o)=>c.drawImage(bake(w,h,ox,oy,k*S/96,f,o),0,0,96,96);
-  if (kind==='skill') { const s=SK[id], k=ELEMENTS[s.el].c, col = s.ic?(s.t==='pas'?mix(CLASSES[Object.keys(CLASSES).find(c=>CLASSES[c].sk.includes(id))].col[0],'#6f6a80',.35):'#d9822b'):s.t==='pas'?'#8b7d86':s.t==='aura'?'#d9822b':s.t==='heal'?'#4fae6e':s.el==='neutro'?'#b0584a':k; const g=c.createLinearGradient(0,0,0,96); g.addColorStop(0,shade(col,.35)); g.addColorStop(1,shade(col,-.3)); c.fillStyle=g; c.fillRect(0,0,96,96); c.globalAlpha=.25; for (let i=0;i<8;i++) { c.save(); c.translate(48,48); c.rotate(i*TAU/8); fil(c,'M0 0L9 -80L-9 -80Z','#ffffff'); c.restore(); } c.globalAlpha=1; c.translate(48,48); c.scale(1.7,1.7); glyph(c,s); if (s.final) { c.setTransform(S/96,0,0,S/96,0,0); c.strokeStyle='#ffd23e'; c.lineWidth=9; c.strokeRect(2,2,92,92); } }
+  if (kind==='skill') iconeSk(c,id);
   else if (kind==='mob') { const m=MOBS[id], k=id==='algodao'?.68:m.boss?.78:1.450; fit(96/k,96/k,(id==='algodao'?52:46)/k,(m.boss?90:80)/k,k,q=>MART[id](q,1,{}),{box:m.boss?[-44,-104,46,4]:[-20,-46,22,2]}); }
   else if (kind==='card') { const m=MOBS[id], e=ELEMENTS[m.el].c; rr(c,14,3,68,90,8,m.boss?'#f0bd3a':'#fff8ea'); if (m.boss) { c.globalAlpha=.5; ln(c,'M18 20L18 80M78 20L78 80','#fff3c4',2); c.globalAlpha=1; } c.save(); c.beginPath(); c.roundRect(20,9,56,62,5); c.clip(); const g=c.createRadialGradient(48,34,4,48,40,46); g.addColorStop(0,shade(e,.85)); g.addColorStop(1,shade(e,.05)); c.fillStyle=g; c.fillRect(20,9,56,62); c.globalAlpha=.3; for (let i=0;i<10;i++) { c.save(); c.translate(48,46); c.rotate(i*TAU/10); fil(c,'M0 0L6 -60L-6 -60Z','#ffffff'); c.restore(); } c.globalAlpha=.3; ell(c,48,66,20,4,'#2a1830',null); c.globalAlpha=1; const k=m.boss?.5:1.120, [bw,bh,bx,by]=MOBBOX(m), f=bake(bw,bh,bx,by,k*S/96*1.5,q=>MART[id](q,1,{}),{box:m.boss?[-44,-104,46,4]:[-20,-46,22,2]}); c.drawImage(f,47-bx*k,66-by*k,bw*k,bh*k); c.restore(); rr(c,20,9,56,62,5,null); star(c,48,82,6,m.boss?'#fff':e); }
   else if (kind==='item') { const I0=ITEMS[id], it=ARTE[id]?I0:ITEMS[I0.img]||I0, t=it.t; const TX=ARTE[id]||(!I0.des&&ARTE[it.id]);
@@ -92,68 +92,3 @@ const GEAR = {
     c=>{ ln(c,'M0 -14C-6 -22 -18 -18 -16 -8','#8a5a16',2.600); ln(c,'M0 -14C-6 -22 -18 -18 -16 -8','#f0bd4a',1.300); celR(c,-2.500,-15,5,5,1.200,'#f0bd4a',{s:.8}); celE(c,0,4,14,14,'#e0a63c',{s:2.400}); celE(c,0,4,10.500,10.500,'#fdf5e0',{s:1.500}); for (let i=0;i<12;i++) dot(c,Math.sin(i*TAU/12)*8.300,4+Math.cos(i*TAU/12)*8.300,.8,'#6b4a2a'); ln(c,'M0 -2L0 4L5 6','#5a4a86',1.600); },
     c=>{ ln(c,'M-15 -18Q0 -4 15 -18','#8fb8dc',2.200); for (let i=0;i<6;i++) inT(c,0,3,i*TAU/6,1,1,q=>{ ln(q,'M0 0L0 -15M0 -9L-4 -13M0 -9L4 -13','#3f7fb0',4); ln(q,'M0 0L0 -15M0 -9L-4 -13M0 -9L4 -13','#d6f4ff',2.200); }); celP(c,[[0,-4],[6,3],[0,10],[-6,3]],'#8fdcff',{s:1.300}); } ],
 };
-// Símbolo próprio de cada habilidade. Quem não está aqui usa o desenho do tipo (glyph)
-const SIMB = {
-  vigor:'M0 15C-20 0 -15 -15 -5 -13C-2 -12 0 -9 0 -7C0 -9 2 -12 5 -13C15 -15 20 0 0 15Z',
-  couro:'M0 -17L14 -11C15 3 10 12 0 17C-10 12 -15 3 -14 -11Z',
-  mente:'M0 -17L4 -5L16 0L4 5L0 17L-4 5L-16 0L-4 -5Z',
-  coruja:'M-17 0C-9 -12 9 -12 17 0C9 12 -9 12 -17 0ZM-6 0A6 6 0 1 0 6 0A6 6 0 1 0 -6 0Z',
-  mao:'M-9 16L-12 0L-8 -2L-6 4L-7 -12L-3 -12L-1 1L0 -15L4 -15L4 1L7 -12L11 -11L9 4L14 -1L16 3L8 16Z',
-  reflexo:'M-14 -12L-2 0L-14 12L-8 12L4 0L-8 -12ZM0 -12L12 0L0 12L6 12L18 0L6 -12Z',
-  fe:'M-4 -17L4 -17L4 -8L12 -8L12 0L4 0L4 17L-4 17L-4 0L-12 0L-12 -8L-4 -8Z',
-  jura:'M0 -17L14 -11C15 3 10 12 0 17C-10 12 -15 3 -14 -11ZM0 -9L-3 -2L-9 -2L-4 2L-6 9L0 5L6 9L4 2L9 -2L3 -2Z',
-  pele:'M-9 -4A4 5 0 1 0 -9 -14A4 5 0 1 0 -9 -4ZM0 -7A4 5 0 1 0 0 -17A4 5 0 1 0 0 -7ZM9 -4A4 5 0 1 0 9 -14A4 5 0 1 0 9 -4ZM0 -4C-9 -4 -13 6 -10 11C-7 15 -3 12 0 12C3 12 7 15 10 11C13 6 9 -4 0 -4Z',
-  olho:'M-17 0C-9 -13 9 -13 17 0C9 13 -9 13 -17 0ZM3 -8L-6 2L-1 2L-3 9L6 -1L1 -1Z',
-  orbita:'M-7 0A7 7 0 1 0 7 0A7 7 0 1 0 -7 0ZM-17 7C-22 0 14 -18 17 -8C19 0 -10 14 -17 7L-13 6C-8 9 14 -2 13 -6C10 -11 -14 1 -13 6Z',
-  laco:'M-16 -8C-6 -14 -2 -6 0 -2C2 -6 6 -14 16 -8C14 0 8 2 3 1L6 14L0 9L-6 14L-3 1C-8 2 -14 0 -16 -8Z',
-  ouvido:'M-6 10A5 4 0 1 1 -2 6L-2 -15L13 -18L13 5A5 4 0 1 1 9 2L9 -9L2 -7L2 9Z',
-  letal:'M0 -17C-14 -17 -15 -3 -10 3L-10 9L-5 9L-5 14L5 14L5 9L10 9L10 3C15 -3 14 -17 0 -17ZM-9 -4L-2 -4L-4 2L-9 1ZM9 -4L2 -4L4 2L9 1Z',
-  maos:'M-4 -16L4 -16L4 -6L13 11C14 15 12 16 9 16L-9 16C-12 16 -14 15 -13 11L-4 -6ZM-6 5L6 5L3 -1L-3 -1Z',
-  voz:'M-16 -5L-8 -5L1 -13L1 13L-8 5L-16 5ZM5 -7C10 -3 10 3 5 7L7 9C14 4 14 -4 7 -9ZM10 -13C18 -6 18 6 10 13L12 15C22 7 22 -7 12 -15Z',
-  discip:'M0 -17A17 17 0 1 0 0 17A17 17 0 1 0 0 -17ZM0 -12A12 12 0 0 1 0 12A6 6 0 0 1 0 0A6 6 0 0 0 0 -12Z',
-  brado:'M-16 -6L-5 -6L10 -15L10 15L-5 6L-6 14L-12 14L-11 6L-16 6ZM13 -5L19 -8L19 -5L14 -2ZM13 5L19 8L19 5L14 2Z',
-  passo:'M-8 -16L2 -16L2 2L14 7C18 9 17 14 14 14L-8 14ZM-18 -8L-10 -8L-10 -5L-18 -5ZM-20 0L-10 0L-10 3L-20 3Z',
-  bencao:'M0 -18L3 -9L10 -14L7 -5L16 -4L9 2L16 8L7 8L8 16L0 11L-8 16L-7 8L-16 8L-9 2L-16 -4L-7 -5L-10 -14L-3 -9Z',
-  radiante:'M0 -13L11 -8C12 3 8 10 0 14C-8 10 -12 3 -11 -8ZM-2 -20L2 -20L2 -15L-2 -15ZM15 -16L18 -13L14 -10L12 -12ZM-15 -16L-18 -13L-14 -10L-12 -12ZM15 6L20 8L19 11L14 9ZM-15 6L-20 8L-19 11L-14 9Z',
-  furia:'M1 -19C4 -11 14 -6 13 5C12 13 6 17 0 17C-7 17 -13 12 -13 4C-13 -2 -9 -5 -8 -11C-5 -8 -4 -6 -4 -3C0 -7 2 -12 1 -19ZM0 13C5 13 6 8 4 4C3 6 1 6 0 3C-4 6 -5 13 0 13Z',
-  constel:'M-14 8L-6 -4L4 0L13 -13L15 -11L5 4L-5 0L-12 10ZM-16 5L-9 5L-9 12L-16 12ZM-9 -8L-2 -8L-2 -1L-9 -1ZM1 -3L8 -3L8 4L1 4ZM10 -17L17 -17L17 -10L10 -10Z',
-  marcado:'M0 -14A14 14 0 1 0 0 14A14 14 0 1 0 0 -14ZM0 -10A10 10 0 1 1 0 10A10 10 0 1 1 0 -10ZM-1.500 -19L1.500 -19L1.500 -5L-1.500 -5ZM-1.500 5L1.500 5L1.500 19L-1.500 19ZM-19 -1.500L-5 -1.500L-5 1.500L-19 1.500ZM5 -1.500L19 -1.500L19 1.500L5 1.500Z',
-  balada:'M-8 16C-18 14 -15 4 -8 3C-6 -2 -2 -3 0 -2L11 -15L15 -11L4 2C5 5 4 8 0 9C-1 14 -4 17 -8 16ZM-7 7A3 3 0 1 0 -7 13A3 3 0 1 0 -7 7Z',
-  manto:'M4 -16A16 16 0 1 0 14 9A13 13 0 0 1 4 -16ZM10 -10L12 -5L17 -4L13 -1L14 4L10 1L6 4L7 -1L3 -4L8 -5Z',
-  tonico:'M-5 -17L5 -17L5 -7C14 -3 14 16 0 16C-14 16 -14 -3 -5 -7ZM0 -3L-8 5L-3 5L-3 11L3 11L3 5L8 5Z',
-  graca:'M0 2C-6 -12 -16 -14 -20 -12C-18 -2 -12 6 -3 7L-6 15L0 11L6 15L3 7C12 6 18 -2 20 -12C16 -14 6 -12 0 2Z',
-  bronze:'M-11 -15L11 -15L14 -4L9 -2L8 15L-8 15L-9 -2L-14 -4ZM-5 -8L-5 -3L5 -3L5 -8ZM-4 2L-4 6L4 6L4 2Z',
-  floco:'M-2 -18L2 -18L2 -5L12 -13L15 -10L5 -2L18 -2L18 2L5 2L15 10L12 13L2 5L2 18L-2 18L-2 5L-12 13L-15 10L-5 2L-18 2L-18 -2L-5 -2L-15 -10L-12 -13L-2 -5Z',
-  gota:'M0 -18C5 -8 13 -2 13 6C13 13 7 17 0 17C-7 17 -13 13 -13 6C-13 -2 -5 -8 0 -18ZM-7 5C-7 10 -3 13 1 13C-2 11 -4 8 -4 4Z',
-  gotas:'M-7 -17C-4 -10 1 -6 1 0C1 5 -3 7 -7 7C-11 7 -15 5 -15 0C-15 -6 -10 -10 -7 -17ZM8 -4C10 1 15 4 15 9C15 14 12 16 8 16C4 16 1 14 1 9C1 4 6 1 8 -4Z',
-  estrela:'M0 -18L5 -6L18 -5L8 3L12 16L0 9L-12 16L-8 3L-18 -5L-5 -6Z',
-  tonto:'M-9 -14L-6 -7L1 -7L-5 -2L-3 5L-9 1L-15 5L-13 -2L-19 -7L-12 -7ZM9 -4L12 3L19 3L13 8L15 15L9 11L3 15L5 8L-1 3L6 3Z',
-  escudo:'M0 -17L14 -12C15 3 10 12 0 18C-10 12 -15 3 -14 -12ZM0 -12L0 12C-6 7 -10 1 -10 -9Z',
-  cruz:'M-5 -16L5 -16L5 -5L16 -5L16 5L5 5L5 16L-5 16L-5 5L-16 5L-16 -5L-5 -5Z',
-  laminas:'M-16 -17L-10 -16L12 9L16 8L10 16L4 17L6 13L-15 -11ZM16 -17L10 -16L2 -7L5 -3L15 -11ZM-3 1L-12 9L-16 8L-10 16L-4 17L-6 13L1 5Z',
-  reacao:'M-7 -16A9 9 0 1 0 -7 2A9 9 0 0 0 -7 -16ZM8 -3A9 9 0 1 0 8 15A9 9 0 0 0 8 -3ZM7 -18L9 -13L14 -14L11 -10L14 -6L9 -7L7 -3L5 -7L1 -6L4 -10L1 -14L5 -13Z',
-  espadinha:'M-3 5L-3 -14L0 -19L3 -14L3 5L10 5L10 9L3 9L3 17L-3 17L-3 9L-10 9L-10 5Z',
-  zona:'M0 -13C11 -13 19 -7 19 0C19 7 11 13 0 13C-11 13 -19 7 -19 0C-19 -7 -11 -13 0 -13ZM0 -9C-9 -9 -15 -5 -15 0C-15 5 -9 9 0 9C9 9 15 5 15 0C15 -5 9 -9 0 -9ZM0 -5C5 -5 8 -3 8 0C8 3 5 5 0 5C-5 5 -8 3 -8 0C-8 -3 -5 -5 0 -5Z',
-  ampulheta:'M-12 -17L12 -17L12 -13L9 -13C9 -5 3 -3 3 0C3 3 9 5 9 13L12 13L12 17L-12 17L-12 13L-9 13C-9 5 -3 3 -3 0C-3 -3 -9 -5 -9 -13L-12 -13ZM-4 13L4 13C4 8 0 6 0 6C0 6 -4 8 -4 13Z',
-  eco:'M-16 -10L-4 -10L-4 -16L8 -6L-4 4L-4 -2L-16 -2ZM16 10L4 10L4 16L-8 6L4 -4L4 2L16 2Z',
-  nota:'M-8 16C-18 14 -15 4 -8 3C-6 2 -5 3 -5 3L-5 -15L13 -18L13 5A6 5 0 1 1 9 2L9 -10L-1 -8L-1 9C-1 14 -4 17 -8 16Z',
-  sino:'M-2 -18L2 -18L2 -14C9 -12 10 -5 11 2C12 6 14 8 15 10L-15 10C-14 8 -12 6 -11 2C-10 -5 -9 -12 -2 -14ZM-5 12L5 12C5 18 -5 18 -5 12Z',
-  asa:'M-17 14C-16 -4 -4 -16 17 -16C14 -11 11 -8 6 -7L12 -5C9 -1 5 1 0 1L5 4C1 8 -4 8 -8 7Z',
-  pesado:'M-4 17L-4 -4L-14 -4L-14 -16L14 -16L14 -4L4 -4L4 17Z',
-  giro:'M0 -17A17 17 0 0 1 17 0L10 0A10 10 0 0 0 0 -10L0 -5L-9 -13L0 -21ZM0 17A17 17 0 0 1 -17 0L-10 0A10 10 0 0 0 0 10L0 5L9 13L0 21Z',
-  punhal:'M-13 -16L-1 8L-5 10L0 17L4 8L1 7L-11 -17ZM13 -16L6 -2L9 1L14 -14Z',
-  sangra:'M-14 -16L-4 14L-1 14L-9 -16ZM-4 -16L6 14L9 14L1 -16ZM6 -16L13 6L16 6L11 -16Z',
-  combo:'M-12 8C-10 2 -10 -5 -7 -10C-4 -17 4 -17 7 -10C10 -5 10 2 12 8ZM-14 9L14 9L14 12L-14 12ZM-3 13L3 13L0 18Z',
-  danca:'M-16 -14L2 4L-1 7L-18 -11ZM16 -14L-2 4L1 7L18 -11ZM-8 6L-2 12L-6 17L-13 10ZM8 6L2 12L6 17L13 10Z',
-};
-function glyph(c,s) { const W='#fffaf0', K=SIMB[s.id]?s.id:s.ic;
-  if (SIMB[K]) { const p=new Path2D(SIMB[K]); c.lineJoin='round'; c.lineWidth=3; c.strokeStyle='rgba(50,26,40,.85)'; c.stroke(p); c.fillStyle=W; c.fill(p,'evenodd'); return; }
-  if (s.t==='heal') { path(c,'M-5 -15L5 -15L5 -5L15 -5L15 5L5 5L5 15L-5 15L-5 5L-15 5L-15 -5L-5 -5Z',W); }
-  else if (s.t==='pas') { star(c,0,0,16,W); }
-  else if (s.t==='aura') { path(c,'M0 -17L15 -2L7 -2L7 5L-7 5L-7 -2L-15 -2Z',W); rr(c,-7,9,14,6,2,W); }
-  else if (s.t==='nova') { ell(c,0,0,17,17,null,W); for (let i=0;i<8;i++) { const a=i*TAU/8; poly(c,[[Math.cos(a-.25)*7,Math.sin(a-.25)*7],[Math.cos(a)*16,Math.sin(a)*16],[Math.cos(a+.25)*7,Math.sin(a+.25)*7]],W); } }
-  else if (s.t==='dash') { path(c,'M-16 12Q-8 -12 10 -8L6 -16L19 -4L7 7L9 -1Q-4 -3 -16 12Z',W); }
-  else if (s.t==='ground') { ell(c,0,9,19,8,null,W); for (const [x,y] of [[-9,-3],[1,-10],[10,-1]]) path(c,`M${x} ${y+9}C${x-7} ${y+3} ${x-3} ${y-3} ${x} ${y-9}C${x+3} ${y-3} ${x+7} ${y+3} ${x} ${y+9}Z`,W); }
-  else if (s.t==='area') { star(c,0,0,18,W); ell(c,0,0,5,5,ELEMENTS[s.el].c); }
-  else if (s.t==='bolt') { path(c,'M-17 16L4 -2L-2 -7L17 -16L8 3L3 -2Z',W); }
-  else { c.rotate(.75); c.translate(0,8); path(c,'M-4 0L-4 -22L0 -28L4 -22L4 0Z',W); rr(c,-10,0,20,5,2,W); rr(c,-2.500,5,5,9,2,W); } }

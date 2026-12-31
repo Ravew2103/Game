@@ -5,7 +5,7 @@ Object.assign(STATUS, { sangue:'sangramento', marca:'marca' });
 const MALES = ['burn','slow','poison','stun','sangue','marca'];
 const COR_MAL = { burn:'#ff9a3a', slow:'#7fc4ff', poison:'#9fd84a', stun:'#ffe27a', sangue:'#ff4a5a', marca:'#ff9ae0' };
 const NOME_TAG = { burn:'Queimadura', slow:'Lentidão', poison:'Veneno', stun:'Atordoar', sangue:'Sangramento', marca:'Marca', escudo:'Escudo', carga:'Cargas', zona:'Zonas', cura:'Cura', critico:'Crítico', reacao:'Reações', basico:'Ataque básico', esquiva:'Esquiva' };
-const BARRA = 4, CARGA_MAX = 5, SANGUE_MAX = 5, RUNA_NV = 2;
+const BARRA = 5, CARGA_MAX = 5, SANGUE_MAX = 5, RUNA_NV = 2;
 
 // Buffs viram auras: ficam ligadas, sem mana e sem botão. Só uma por vez.
 for (const id in SK) if (SK[id].t==='buff') SK[id].t='aura';
@@ -84,8 +84,6 @@ nova('sineiro',
   pas('mestre','Punho Desperto',{ d:l=>`O terceiro ataque básico da sequência causa +${p1(14*l)}% e tem ${p1(6*l)}% de chance de atordoar`, usa:['basico'], cria:['stun'] }),
   sk('badalada','Badalada Final','nova',{ m:310,ml:80,r:165,el:'sagrado',sp:34,cd:10,final:1,gasta:'carga',porG:.65,st:['stun',70,1.8] }));
 
-// Símbolo de cada uma na tela
-for (const [k,l] of Object.entries({ espadinha:'embalo marcador', escudo:'quebra luzviva egide transborda', ampulheta:'ritmado persiste', reacao:'foco reagente', eco:'eco refrao coro', marcado:'mira presa treinado', gota:'lamina sede contagio', laminas:'oportuno retrib pontofraco', passo:'retirada', zona:'castigo moncao solo resson', estrela:'sentenca cometa supernova', bencao:'aurora', gotas:'hemor cruel dilacera', pele:'ferida', floco:'frente mare', olho:'condutor', giro:'furacao', constel:'mapaest', asa:'vigia revoada', nota:'compasso', tonto:'plateia', balada:'finale', reflexo:'duplo', letal:'execucao ceifar', furia:'volatil', tonico:'dose coquetel', graca:'apoteose', sino:'vibra badalada', mao:'mestre' })) for (const id of l.split(' ')) SK[id].ic=k;
 
 // As zonas agora somam reações e explosões, então cada batida pesa menos. A Dança passou a alcançar quem está perto
 for (const i of ['nevasca','tormenta','meteoro']) { SK[i].m*=.78; SK[i].ml*=.78; }
@@ -245,4 +243,3 @@ function curou(v,sobra,hab) { if (sobra>0&&tem('luzviva')) { const max=D.hpM*.05
 function apanhou(src,d) { oficioApanhar(src,d); tesouroApanhar(src,d); if (tem('retrib')&&src.hp>0&&espera('retrib',.8)&&Math.random()<.12*tem('retrib')) { fx('pillar',{x:src.x,y:src.y,r:26,col:'#ffe27a',d:.4}); bate(src,1.2,'sagrado',{kb:90}); marca(src,5); } }
 function passaTempo(dt) { oficioTempo(dt); tesouroTempo(dt); if (P.cargaT>0&&(P.cargaT-=dt)<=0) P.carga=0; if (P.escT>0&&(P.escT-=dt)<=0) { P.esc=0; P.quebra=0; } }
 // Três ativas que dividiam a mesma flecha genérica com outras da barra
-for (const [i,k] of [['dfogo','furia'],['gelo','floco'],['mergulho','asa']]) SK[i].ic=k;

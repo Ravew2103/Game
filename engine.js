@@ -4,7 +4,7 @@ let mobs=[], drops=[], shots=[], zones=[], warns=[], decor=[], npcs=[], portals=
 const UI = { toast(){}, hud(){}, refresh(){}, npc(){}, save(){}, quest(){}, dead(){}, levelUp(){}, ending(){} }; // preenchido em ui.js
 
 function newState(name, look) {
-  return { v:1, name, look, cls:'aprendiz', lv:1, xp:0, job:1, jxp:0, pts:12, spts:1, stats:{str:3,agi:3,vit:3,int:3,dex:3,luk:3,car:3,sab:3,ten:3}, dons:{}, skills:{golpe:1}, bar:['golpe',null,null,null], aura:null, runas:{}, siner:1,
+  return { v:1, name, look, cls:'aprendiz', lv:1, xp:0, job:1, jxp:0, pts:12, spts:1, stats:{str:3,agi:3,vit:3,int:3,dex:3,luk:3,car:3,sab:3,ten:3}, dons:{}, skills:{golpe:1}, bar:['golpe',null,null,null,null], aura:null, runas:{}, siner:1,
     money:50, uid:1, inv:[{u:1,id:'adaga0',r:0,s:1,c:[]}], eq:{arma:1}, cards:{}, found:{}, use:{p1:10,s1:3}, ore:0, junk:{}, q:0, qn:0, qv:2, dif:0, difMax:0, azar:{}, kills:{}, maps:['vila','campos'], map:'vila', bossT:{}, play:0, auto:false, t:Date.now() };
 }
 const lineage = id => { const l=[]; while (id) { l.unshift(id); id=CLASSES[id].from; } return l; };
@@ -22,10 +22,11 @@ function calc() {
   D.combos = COMBOS.filter(c => c.c.every(m => worn.includes(m))); D.combos.forEach(c => add(c.b,1,'Combo '+c.n));
   for (const id of classSkills()) if (SK[id].t==='pas' && S.skills[id]) add(SK[id].b, skEff(S.skills[id]),SK[id].n);
   if (S.aura&&!S.skills[S.aura]) S.aura=null; if (P) P.buffs=S.aura?[{id:S.aura,lv:S.skills[S.aura],t:Infinity}]:[]; const auraK=1+S.stats.car*.004+((b.auraP||0)+(MILES.car[10](Math.floor((S.stats.car+(b.car||0)+(b.all||0))/10)).auraP||0))/100; if (S.aura) add(SK[S.aura].b, skEff(S.skills[S.aura])*auraK,'Aura '+SK[S.aura].n);
+  bonusForma().forEach(([o,k,n])=>add(o,k,n));
   const C=CLASSES[S.cls], st={}; for (const k in STATS) st[k]=S.stats[k]+(b[k]||0)+(b.all||0);
   const w=eqItem('arma'), I=w&&ITEMS[w.id], ty=I?I.w:null, main = ty==='arco' ? st.dex : ty==='baralho' ? st.luk*.7+st.dex*.4 : ty==='adaga' ? st.str*.72+st.agi*.38 : st.str;
   for (const k in STATS) add(mileSum(k,st[k],ty),1,'Marcos de '+STATS[k]);
-  Object.assign(D, { b, st, wtype:ty, wt:I?I.t:0, el:b.el||'neutro', range:ty?WEAPONS[ty].range:44,
+  Object.assign(D, { b, st, wtype:ty, wt:I?I.t:0, el:b.el||'neutro', range:P&&P.forma?62:ty?WEAPONS[ty].range:44,
     atk:((b.atk||0)+4+main*1.6+st.dex*.25+st.luk*.2+S.lv*.6)*(1+(b.atkP||0)/100),
     matk:((b.matk||0)+4+st.int*1.6+S.lv*.6)*(1+(b.matkP||0)/100),
     def:((b.def||0)+st.vit*.6)*(1+(b.defP||0)/100), hit:88+st.dex*.9+S.lv+(b.hit||0), flee:S.lv+st.agi+(b.flee||0), pd:b.pd||0,
@@ -60,7 +61,7 @@ function spawn(id, x, y, minion) {
 
 // ----- Combate -----
 const mobHeight = m => m.T.boss?88:42;
-const isMelee = () => D.wtype!=='arco' && D.wtype!=='cajado' && D.wtype!=='baralho';
+const isMelee = () => !!P.forma || D.wtype!=='arco' && D.wtype!=='cajado' && D.wtype!=='baralho';
 const reach = m => D.range+(m.T.size-1)*22;
 const later = (d,f) => timers.push({d,f}); let timers=[];
 const elCol = el => el==='neutro' ? '#ffe2a8' : ELEMENTS[el].c;
@@ -132,7 +133,7 @@ function hurtP(d, src, o={}) { // o.sure: área vermelha, não dá para esquivar
   dmgNum(P.x,P.y-60,d,{col:'#ff8a7a',dx,w:r*2.4}); P.hk=clamp(.2+r*5,.2,1); fx('spark',{x:P.x-dx*6,y:P.y-26,r:15+r*95,n:7,col:'#ff6a4d',d:.18}); // golpe fraco marca pouco, golpe forte marca muito
   streaks(P.x,P.y-26,'#ffb09a',6,Math.atan2(dy-.4,dx),.8,240); quake(.1+r*1.6,dx,dy); hurtA=Math.max(hurtA,clamp(.14+r*4,0,1)); if (r>.05) hitstop(.045+Math.min(.07,r*.3)); SFX.hurt(clamp(.45+r*4,.45,1.3));
   if (!P.target && !P.solto && src.hp>0 && !P.moveKey && P.tx==null && !hold) P.target=src;
-  if (P.hp<=0) { P.hp=0; P.dead=true; P.deadT=0; P.target=null; P.cast=null; P.sw=null; P.tx=null; P.queue=null; S.xp=Math.max(0,Math.round(S.xp-xpNeed(S.lv)*.02)); burst(P.x,P.y-20,'#ffffff',20); slowT=.7; quake(.6); UI.dead(); }
+  if (P.hp<=0) { P.hp=0; P.dead=true; largaForma(); P.calor=0; P.deadT=0; P.target=null; P.cast=null; P.sw=null; P.tx=null; P.queue=null; S.xp=Math.max(0,Math.round(S.xp-xpNeed(S.lv)*.02)); burst(P.x,P.y-20,'#ffffff',20); slowT=.7; quake(.6); UI.dead(); }
 }
 function respawn() { P.dead=false; P.buffs=[]; calc(); P.hp=D.hpM*.6; P.sp=D.spM*.4; P.inv=1; enterMap('vila'); }
 
@@ -142,7 +143,7 @@ function startSwing(m) {
   P.lastSw=time; P.at=D.aspd; faceTo(m); SFX.swing(D.wtype,c);
   if (ml) later(Math.max(0,d*sw.h-.035),()=>{ if (P.sw===sw&&!P.dead) swingArc(m.hp>0?m:{x:P.x+P.face*30,y:P.y,T:{size:1}},c,D.el==='neutro'?['#ffe2a8','#ffe2a8','#ffb95a'][c]:col); });
   later(d*sw.h,()=>{ if (P.sw!==sw||P.dead) return; if (m.hp<=0) { m=nearest(reach({T:{size:1}})+10); if (!m) return; }
-    const o={mult:(c===2?1.4:1)*(D.wtype==='cajado'?.75:1),mag:D.wtype==='cajado',el:D.el,heavy:c===2,basico:1};
+    const o={mult:(c===2?1.4:1)*(D.wtype==='cajado'?P.forma?1.15:.75:1),mag:D.wtype==='cajado',el:D.el,heavy:c===2,basico:1};
     if (!ml) { shots.push({x:P.x+P.face*16,y:P.y-28,m,o,col:D.wtype==='arco'||D.wtype==='baralho'?'#fff3d3':D.el==='neutro'?'#8fc8ff':col,sp:c===2?640:540,vis:D.wtype==='arco'?'flecha':D.wtype==='baralho'?'carta':'orbe',big:c===2,tr:[]}); return; }
     if (dist(m,P)>reach(m)+34) { text(m.x,m.y-mobHeight(m),'Longe','#e8e2dc'); return; }
     hurtMob(m,o); if (c===2) { groundHit(m.x,m.y,24*m.T.size); for (const q of [...mobs]) if (q!==m&&q.hp>0&&dist(q,P)<reach(q)+16&&(q.x-P.x)*(m.x-P.x)+(q.y-P.y)*(m.y-P.y)>0) hurtMob(q,{...o,mult:o.mult*.5,heavy:false,lite:true,basico:0}); } });
@@ -154,7 +155,7 @@ const donoSk = id => Object.keys(CLASSES).find(c=>CLASSES[c].sk.includes(id));
 function skillInfo(id, l) { const s=skAtual(id); l=skEff(Math.max(1,l)); if (s.t==='pas'||s.t==='aura') return [bonusText(s.b,l),typeof s.d==='function'?s.d(l):s.d].filter(Boolean).join('. ');
    if (s.t==='heal') return `Cura ${Math.round(s.m+s.ml*(l-1))}% da vida, mais o ataque mágico`;
   const k=Math.round(s.m+s.ml*(l-1)), e=s.el!=='neutro'?` de ${ELEMENTS[s.el].n}`:''; let t=`${k}%${s.hits>1?' × '+s.hits:''} de dano ${s.mag?'mágico':'físico'}${e}`;
-  t+={hit:' no alvo',bolt:' à distância',dash:' surgindo atrás do alvo',area:' em área',nova:' em volta de você',ground:` a cada 0,5s por ${nF(s.dur)}s`,ally:s.r?' em área':'',trap:' em área quando alguém pisa'}[s.t]; if (s.t==='ally') t=`Chama ${s.seg?'um ajudante que anda com você':'uma engenhoca que fica no lugar'} por ${nF(s.dur)}s. Ataca a cada ${nF(s.cad)}s: `+t; if (s.vida) t+=`. Custa ${nF(s.vida)}% da vida`; if (s.esc) t+=`. Dá escudo de ${s.esc}% da vida`; if (s.da) t+='. Dá 1 '+CARGAS[donoSk(id)][0]; if (s.healz) t+='. Cura quem está dentro'; if (s.pull) t+='. Puxa os monstros para o centro'; if (s.leech) t+=`. Rouba ${s.leech}% de vida`; if (s.crit) t+=`. +${s.crit}% de crítico`; if (s.st) t+=`. ${chanceMal(s.st,l)}% de chance de ${s.st[0]==='stun'?'atordoar':'causar '+STATUS[s.st[0]]}`; if (s.em) t+=`. Quem está perto recebe ${Math.round(s.em*100)}%`; if (s.curaf) t+=`. Cura ${s.curaf}% da vida`; if (s.d2) t+='. '+s.d2; if (s.curac) t+=`. Cura ${nF(s.curac)}% da vida por carga gasta`; if (s.gasta) t+={ajudantes:`. Seus ajudantes disparam três vezes: +${Math.round(s.porG*100)}% por ajudante`,armadilhas:`. Detona todas as armadilhas com +35% de força. +${Math.round(s.porG*100)}% por armadilha`,divida:`. Cobra na hora o tempo guardado nos alvos, com +${Math.round(s.porG*100)}%`,escudo:`. Gasta o escudo: +${Math.round(s.porG*100)}% de dano por 1% de vida em escudo`,sangue:`. Gasta os sangramentos do alvo: +${Math.round(s.porG*100)}% por sangramento`,carga:`. Gasta ${CARGAS[donoSk(id)]?CARGAS[donoSk(id)][1]:'cargas'}: +${Math.round(s.porG*100)}% por ${CARGAS[donoSk(id)]?CARGAS[donoSk(id)][0]:'carga'}`,zonas:`. Suas zonas explodem e continuam ativas: até +${Math.round(s.porG*300)}% de dano`,marca:'. Em marcados, é sempre crítico e quase dobra',males:`. Gasta os males do alvo: +${Math.round(s.porG*100)}% por mal diferente`}[s.gasta]; return t; }
+  t+={hit:' no alvo',bolt:' à distância',dash:' surgindo atrás do alvo',area:' em área',nova:' em volta de você',ground:` a cada 0,5s por ${nF(s.dur)}s`,ally:s.r?' em área':'',trap:' em área quando alguém pisa'}[s.t]; if (s.t==='ally') t=`Chama ${s.seg?'um ajudante que anda com você':'uma engenhoca que fica no lugar'} por ${nF(s.dur)}s. Ataca a cada ${nF(s.cad)}s: `+t; if (s.vida) t+=`. Custa ${nF(s.vida)}% da vida`; if (s.calor) t+=`. Dá ${s.calor} de Calor`; if (s.forma) { const F=FORMAS[s.forma]; t+=`. Você vira ${F.n} por ${F.d}s: ${F.tx}`; } if (s.esc) t+=`. Dá escudo de ${s.esc}% da vida`; if (s.da) t+='. Dá 1 '+CARGAS[donoSk(id)][0]; if (s.healz) t+='. Cura quem está dentro'; if (s.pull) t+='. Puxa os monstros para o centro'; if (s.leech) t+=`. Rouba ${s.leech}% de vida`; if (s.crit) t+=`. +${s.crit}% de crítico`; if (s.st) t+=`. ${chanceMal(s.st,l)}% de chance de ${s.st[0]==='stun'?'atordoar':'causar '+STATUS[s.st[0]]}`; if (s.em) t+=`. Quem está perto recebe ${Math.round(s.em*100)}%`; if (s.curaf) t+=`. Cura ${s.curaf}% da vida`; if (s.d2) t+='. '+s.d2; if (s.curac) t+=`. Cura ${nF(s.curac)}% da vida por carga gasta`; if (s.gasta) t+={ajudantes:`. Seus ajudantes disparam três vezes: +${Math.round(s.porG*100)}% por ajudante`,armadilhas:`. Detona todas as armadilhas com +35% de força. +${Math.round(s.porG*100)}% por armadilha`,divida:`. Cobra na hora o tempo guardado nos alvos, com +${Math.round(s.porG*100)}%`,calor:`. Gasta todo o Calor: até +${Math.round(s.porG*100)}% de dano`,escudo:`. Gasta o escudo: +${Math.round(s.porG*100)}% de dano por 1% de vida em escudo`,sangue:`. Gasta os sangramentos do alvo: +${Math.round(s.porG*100)}% por sangramento`,carga:`. Gasta ${CARGAS[donoSk(id)]?CARGAS[donoSk(id)][1]:'cargas'}: +${Math.round(s.porG*100)}% por ${CARGAS[donoSk(id)]?CARGAS[donoSk(id)][0]:'carga'}`,zonas:`. Suas zonas explodem e continuam ativas: até +${Math.round(s.porG*300)}% de dano`,marca:'. Em marcados, é sempre crítico e quase dobra',males:`. Gasta os males do alvo: +${Math.round(s.porG*100)}% por mal diferente`}[s.gasta]; return t; }
 const spCost = (id,l) => Math.round(SK[id].sp*(1+(l-1)*.13)*(tenho('relogioparado')?1.5:1));
 function nearest(r,calm,o=P) { let b=null,bd=r; for (const m of mobs) { if (m===o||(calm&&(m.T.boss&&!m.angry||m.skip>time))) continue; const d=dist(m,o); if (d<bd) { bd=d; b=m; } } return b; }
 function useSkill(id) {
@@ -324,5 +325,5 @@ function autoStats() { const r=CLASSES[S.cls].rec;
   calc(); SFX.mile(); }
 // Salvamentos da primeira versão: campos novos e a lista de missões, que cresceu
 function atualiza(s) { if (!s.qv) { const i=QUESTS.findIndex(q=>q.o===s.q); s.q=i<0?QUESTS.length:i; s.qv=2; } s.azar=s.azar||{}; for (const k in STATS) s.stats[k]=s.stats[k]||3; if (!s.dons) { s.dons={}; if (s.lv>1) { s.livre=1; s.avisado=0; } } s.dif=s.dif||0; s.difMax=s.difMax||(s.kills.algodao?1:0);
-  if (!s.siner) { const au=s.bar.concat(Object.keys(s.skills)).filter(i=>i&&SK[i]&&SK[i].t==='aura'&&s.skills[i]); s.aura=au.length?au.sort((a,b)=>SK[b].max-SK[a].max)[0]:null; s.bar=s.bar.filter(i=>i&&SK[i]&&SK[i].t!=='aura').slice(0,BARRA); while (s.bar.length<BARRA) s.bar.push(null); s.runas={}; s.siner=1; s.livre=1; } return s; }
+  if (!s.siner) { const au=s.bar.concat(Object.keys(s.skills)).filter(i=>i&&SK[i]&&SK[i].t==='aura'&&s.skills[i]); s.aura=au.length?au.sort((a,b)=>SK[b].max-SK[a].max)[0]:null; s.bar=s.bar.filter(i=>i&&SK[i]&&SK[i].t!=='aura').slice(0,BARRA); s.runas={}; s.siner=1; s.livre=1; } while (s.bar.length<BARRA) s.bar.push(null); return s; }
 function startGame(state) { drops=[]; aliados=[]; S=atualiza(state); if (S.q>=QUESTS.length&&!S.ct) novoContrato(); const caiu=S.hp===0; if (caiu) S.map='vila'; P={x:900,y:1000,face:1,up:false,hp:1,sp:1,gh:0,ghT:0,at:0,hurt:0,inv:0,kx:0,ky:0,gx:0,gy:0,combo:0,lastSw:-9,sw:null,cds:{},esp:{},carga:0,esc:0,buffs:[],rg:1,tx:null}; timers=[]; calc(); P.hp=caiu?D.hpM*.6:S.hp>0?Math.min(S.hp,D.hpM):D.hpM; P.sp=S.spn>0?Math.min(S.spn,D.spM):D.spM; P.gh=P.hp; enterMap(MAPS[S.map]?S.map:'vila'); quest('check'); paused=false; }

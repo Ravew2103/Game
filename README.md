@@ -12,10 +12,10 @@ de build. As fontes vêm do Google Fonts; sem internet, o jogo usa as do sistema
 
 ## O que tem
 
-- **27 classes** em três níveis: o Aprendiz evolui para uma de sete classes, e cada
-  uma delas para outras duas ou três. São 202 habilidades, e não há pontos para todas.
+- **29 classes** em três níveis: o Aprendiz evolui para uma de sete classes, e cada
+  uma delas para outras três. São 218 habilidades, e não há pontos para todas.
   Várias classes têm regra própria: ajudantes, armadilhas, dado, dano guardado, custo em vida.
-- **Poucos botões, muitas combinações**: a barra tem quatro habilidades. O resto da
+- **Poucos botões, muitas combinações**: a barra tem cinco habilidades. O resto da
   montagem decide o que elas fazem: uma aura sempre ligada, duas variações para cada
   ativa (a partir do nível 2), passivas que mudam regras e um golpe final por classe.
   Elementos e males reagem entre si. A tela de habilidades mostra o que combina.
@@ -39,10 +39,10 @@ de build. As fontes vêm do Google Fonts; sem internet, o jogo usa as do sistema
 | --- | --- | --- |
 | Andar | `WASD` ou setas | tocar no chão, ou segurar e arrastar |
 | Atacar | `Tab` ou espaço escolhe o alvo | tocar no monstro |
-| Habilidades | `1` a `4` | barra de baixo |
+| Habilidades | `1` a `5` | barra de baixo |
 | Esquivar, sem tomar dano no caminho | `Shift` | botão Esquivar |
 | Falar com quem está perto | `E` | tocar no morador |
-| Poção de vida e de mana | `5` e `6` | barra de baixo |
+| Poção de vida e de mana | `6` e `7` | barra de baixo |
 | Sentar, para recuperar mais rápido | `X` | botão Sentar |
 | Herói, habilidades, bolsa, mapa | `C`, `K`, `I`, `M` | menu de baixo |
 | Fechar janela | `Esc` | botão Fechar |
@@ -76,7 +76,8 @@ escopo, então a ordem importa.
 | `engine.js` | regras: combate, experiência, missões e evolução |
 | `golpes.js` | avisos no chão, golpes dos chefes, truques dos monstros e esquiva |
 | `render.js` | desenho da cena e câmera |
-| `arteitens.js` | desenho dos itens, armas, símbolos e efeitos novos |
+| `arteitens.js` | desenho dos itens, armas e efeitos novos |
+| `icones.js` | o desenho de cada habilidade |
 | `ui.js` | janelas, entrada, salvamento e laço principal |
 | `fichas.js` | janelas de herói, bolsa, loja, álbum e derreter repetidos |
 

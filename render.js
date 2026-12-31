@@ -25,7 +25,10 @@ let lookNow=null; const freshLook = () => { lookNow=null; };
 function heroImg(o) { // devolve [quadro, espelhar]
   const h=lookNow||(lookNow=heroLook()), w=D.wtype, [st,i]=heroState(o,time,w); if (st==='spin') return [heroFrame(h,st,i&1,i&1?'b':'f',w),i<2?1:-1]; return [heroFrame(h,st,i,o.up&&!o.dead?'b':'f',w),1]; }
 const swingOff = sw => { if (!sw||sw.k==='up'||sw.k==='spin') return 0; const k=sw.t/sw.d, h=sw.h||.4; return k<h?-3*Math.sin(k/h*Math.PI/2):8*(1-(k-h)/(1-h))**2; };
+// Metamorfo: o corpo do bicho no lugar do herói. A página em pixel art usa o mesmo objeto com os modelos
+function corpoForma() { const F=FORMAS[P.forma.id], b=P.bicho&&P.bicho.f===P.forma.id?P.bicho:(P.bicho={f:P.forma.id,st:{},some:0,windD:.3,hp:1,gh:1,sq:0,sdx:0,roar:0}); return Object.assign(b,{T:F.T,x:P.x+P.gx,y:P.y+P.gy,t:time,face:P.face,walk:P.walk||!!P.roll,wind:0,lunge:P.sw&&P.sw.t<P.sw.d?1-P.sw.t/P.sw.d:0,born:0,stag:0,flash:P.hurt>.13?.1:0,kx:0,ky:0}); }
 function drawHero(c) {
+  if (P.forma&&!P.dead) { const b=corpoForma(), k=b.T.size/(MOBS[b.f].boss?1:b.T.size||1); shadow(c,P.x,P.y,20,.26); c.save(); if (P.inv>0&&Math.sin(time*30)>0) c.globalAlpha=.55; c.translate(b.x,b.y); c.scale(k,k); c.translate(-b.x,-b.y); drawMob(c,b); c.restore(); return; }
   const hk=P.hurt/.26*(P.hk??1), [img,flip]=heroImg({...P,ready:P.target||time-P.lastSw<2.500}), k=P.dead?Math.min(1,P.deadT*3.4):0;
   shadow(c,P.x,P.y,P.dead?22:15,.26); const place=q=>{ if (P.roll) { q.translate(0,-22); q.rotate(P.face*P.roll.t/ROLA.d*TAU); q.scale(.9,.9); q.translate(0,22); } else if (P.dead) { q.translate(P.face*6*k,-7*k); q.rotate(-P.face*k*1.500); } else if (P.hurt>0) { q.rotate(-P.face*hk*.1); q.scale(1+hk*.08,1-hk*.08); } q.scale(P.face*flip,1); q.drawImage(img,-HX,-HY,HW,HH); };
   const a=P.sw&&P.sw.t<P.sw.d?swingOff(P.sw):0, x=P.x+P.face*a*(P.up?.4:1)+P.gx, y=P.y-(P.up?a*.6:0)+P.gy; if (P.inv>0&&Math.sin(time*30)>0) c.globalAlpha=.55; c.save(); c.translate(x,y); place(c); c.restore(); c.globalAlpha=1; if (P.hurt>.13) tinted(c,x,y,HW,HH,HX,HY,'#ffffff',.85*(P.hk??1),place);
@@ -37,7 +40,9 @@ function heroBars(c) { // vida (e mana, mais fina) sobre a cabeça
   lifeBar(c,P.x,y,50,6,k,P.gh/D.hpM,col); lifeBar(c,P.x,y+9,42,2.4,P.sp/D.spM,0,'#4fa8f0');
   if (P.esc>0) { const u=Math.min(1,P.esc/(D.hpM*D.escMax)); c.fillStyle='#ffe9a8'; c.fillRect(P.x-25,y-4,50*u,2.6); }
   const C=CARGAS[S.cls]; if (C) for (let i=0;i<CARGA_MAX;i++) { const on=i<(P.carga||0), X=P.x+(i-2)*10; c.fillStyle='rgba(42,22,30,.85)'; c.fillRect(X-4,y-14,8,8); c.fillStyle=on?C[2]:'#6a5560'; c.fillRect(X-2.6,y-12.6,5.2,5.2); }
-  if (P.cast) { const q=P.cast.t/P.cast.d; const y=P.y-heroTop()-(CARGAS[S.cls]?21:11); lifeBar(c,P.x,y-12,46,5,q,0,elCol(skAtual(P.cast.id).el)); label(c,SK[P.cast.id].n,P.x,y-17,'#ffffff',11.5); }
+  if (S.cls==='ferreiro') { const u=(P.calor||0)/100; lifeBar(c,P.x,y-12,50,5,u,0,u>=.85&&Math.sin(time*16)>0?'#ffffff':u>=.6?'#ff5a2a':'#ffa04a'); }
+  if (P.forma) lifeBar(c,P.x,y-(P.cast?34:22),42,3,P.forma.t/FORMAS[P.forma.id].d,0,'#8fd0b0');
+  if (P.cast) { const q=P.cast.t/P.cast.d; const y=P.y-heroTop()-(CARGAS[S.cls]||S.cls==='ferreiro'?21:11); lifeBar(c,P.x,y-12,46,5,q,0,elCol(skAtual(P.cast.id).el)); label(c,SK[P.cast.id].n,P.x,y-17,'#ffffff',11.5); }
 }
 
 // ----- Moradores -----

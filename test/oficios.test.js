@@ -85,3 +85,13 @@ test('três repetidos derretidos viram um item que falta, e o que está vestido 
   const { no } = novo('urso', "S.maps=['vila','campos'];");
   assert.deepEqual(no("(()=>{ const v=veste('penico'); for (let i=0;i<3;i++) S.inv.push(makeEq('penico',0)); const n=S.inv.length, antes=new Set(S.inv.map(i=>i.id)); ACT.derrete(); const novo=S.inv.at(-1); return [S.inv.length===n-2,S.inv.includes(v),!antes.has(novo.id),especial(ITEMS[novo.id])]; })()").map(Boolean), [true, true, true, true]);
 });
+test('ferreiro: o calor aumenta o dano, estoura em cem e esfria sozinho', () => {
+  const { no } = novo('ferreiro', "S.skills={ferroquente:5}; S.runas={};");
+  no("P.calor=60; oficioTempo(1)"); assert.ok(no('P.calor')<60);
+  no("P.calor=98; esquenta(10)"); assert.ok(no('P.calor')<98); assert.ok(no('P.hp')>0);
+});
+test('metamorfo: a forma muda os status, acaba sozinha e some na morte', () => {
+  const { no } = novo('metamorfo', "S.skills={viraraposa:5,viracasco:5}; S.runas={};");
+  const def=no('D.def'); no("viraForma('casco')"); assert.equal(no('P.forma.id'), 'casco'); assert.ok(no('D.def')>def);
+  no("oficioTempo(99)"); assert.ok(!no('P.forma')); assert.equal(no('D.def'), def);
+});

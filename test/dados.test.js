@@ -3,8 +3,8 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const { carregar } = require('../tools/carregar.js');
 const { no } = carregar();
 
-test('quantidades anunciadas: 27 classes, 202 habilidades, 20 monstros e 6 mapas', () => {
-  assert.deepEqual(no('[CLASSES,SK,MOBS,MAPS].map(o=>Object.keys(o).length)'), [27, 202, 20, 6]);
+test('quantidades anunciadas: 29 classes, 218 habilidades, 20 monstros e 6 mapas', () => {
+  assert.deepEqual(no('[CLASSES,SK,MOBS,MAPS].map(o=>Object.keys(o).length)'), [29, 218, 20, 6]);
 });
 test('cada classe evolui de uma classe do nível anterior e usa armas que existem', () => {
   assert.deepEqual(no(`Object.entries(CLASSES).filter(([,c]) => c.tier ? !CLASSES[c.from] || CLASSES[c.from].tier !== c.tier-1 : c.from).map(e => e[0])`), []);
@@ -37,4 +37,10 @@ test('missões: alvo existe em algum mapa e a recompensa existe', () => {
 test('elementos: quem vence causa mais dano, quem perde causa menos', () => {
   assert.deepEqual(no(`Object.entries(BEATS).filter(([a,d]) => !(elMult(a,d)>1 && elMult(d,a)<1))`), []);
   assert.equal(no("elMult('neutro','fogo')"), 1);
+});
+test('cada habilidade tem um desenho só dela', () => {
+  assert.deepEqual(no("Object.keys(SK).filter(i=>!DESENHO[i])"), []);
+  assert.deepEqual(no("Object.keys(DESENHO).filter(i=>!SK[i])"), []);
+  assert.equal(no("new Set(Object.values(DESENHO)).size"), no("Object.keys(SK).length"));
+  assert.deepEqual(no("Object.entries(DESENHO).filter(([,t])=>t.split(';').some(q=>q[0]==='@'?!PECA[q.slice(1).split(/[:,]/)[0]]:!/^[PLERDSG] /.test(q))).map(e=>e[0])"), []);
 });
